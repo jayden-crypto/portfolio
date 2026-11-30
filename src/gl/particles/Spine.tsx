@@ -23,6 +23,7 @@ import { WAYPOINTS } from "@/lib/waypoints";
 import { buildFrame, droneSamplingSoup, vtolSoup } from "../drone/build";
 import { drone } from "../droneState";
 import { sky } from "../skyState";
+import { spineShared } from "../hyperspace/shared";
 import { MAX_ZONES, trackTextZones, writeZones } from "../textZones";
 import { positionShader, renderFragment, renderVertex, velocityShader } from "./spine.glsl";
 import type { TargetsRequest, TargetsResponse } from "./targets.worker";
@@ -140,6 +141,8 @@ export function Spine({ size }: { size: number }) {
         return;
       }
       made = { gpu, pos, vel, droneTex, targets };
+      spineShared.tunnel = targets[6];
+      spineShared.size = size;
       setSim(made);
     };
     return () => {
@@ -236,7 +239,7 @@ export function Spine({ size }: { size: number }) {
     const darkBoost = 1 + 1.2 * Math.max(0, -sky.away.value);
     const docked = (size >= 512 ? 0.022 : 0.08) * darkBoost, stream = size >= 512 ? 0.4 : 0.85;
     const flow = dronePhase ? 1 : MathUtils.smoothstep(freedom, 0.25, 0.9);
-    m.uIntensity.value = dronePhase ? (size >= 512 ? 0.5 : 0.9) : MathUtils.lerp(docked, stream, flow);
+    m.uIntensity.value = (dronePhase ? (size >= 512 ? 0.5 : 0.9) : MathUtils.lerp(docked, stream, flow)) * (1 - MathUtils.smoothstep(f.hyperT, 0.05, 0.4)); // the streaks take over in the jump
     // Near the drone the particles are only ~3 units from the lens: draw them bigger there.
     m.uSize.value = (size >= 512 ? 0.16 : 0.24) * (dronePhase ? 2.6 : 1);
     const dpr = state.gl.getPixelRatio();

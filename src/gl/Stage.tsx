@@ -1,7 +1,7 @@
 "use client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import gsap from "gsap";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { Color, MathUtils } from "three";
 import { useFlight } from "@/lib/store";
 import { activity } from "./activity";
@@ -9,6 +9,8 @@ import { Clouds } from "./clouds/Clouds";
 import { Drone } from "./drone/Drone";
 import { Spine } from "./particles/Spine";
 import { Carousel } from "./work/Carousel";
+import { makeHyperPost } from "./hyperspace/post";
+import { Streaks } from "./hyperspace/Streaks";
 import { HeroLayer } from "./hero/HeroLayer";
 import { FlightCamera } from "./flight/FlightCamera";
 import { TIERS, type StageTier } from "./quality";
@@ -53,6 +55,7 @@ export default function Stage({ tier }: { tier: StageTier }) {
         <Spine size={q.particles} />
         <Carousel textureScale={q.cardTexture} />
         <HangarMount />
+        <Streaks count={q.streaks} />
         <HeroLayer fluid={q.fluid} />
       </Canvas>
     </div>
@@ -89,7 +92,7 @@ function Clock({ tier }: { tier: StageTier }) {
     const tick = () => {
       const now = performance.now();
       const s = useFlight.getState();
-      const resting = Math.abs(s.velocity) < 2 && s.throttle < 0.01 && !activity.hero && !activity.work && !activity.hangar;
+      const resting = Math.abs(s.velocity) < 2 && s.throttle < 0.01 && !activity.hero && !activity.work && !activity.hangar && !s.hyper;
       if (resting && frame++ % 2) return;
       samples.push(now - last);
       last = now;
@@ -138,9 +141,14 @@ function HangarMount() {
   ) : null;
 }
 
-/** Priority 1: the world. Overlay layers (the hero) render at priority 2 on top. */
+/** Priority 1: the world. Overlay layers (the hero) render at priority 2 on top. During the hyperspace jump
+ *  the world goes through the post pass (radial blur, chromatic aberration, bloom) instead. */
 function Renderer() {
+  const post = useMemo(() => makeHyperPost(), []);
+  useEffect(() => () => post.dispose(), [post]);
   useFrame(({ gl, scene, camera }) => {
+    const t = useFlight.getState().hyperT;
+    if (t > 0.001) return post.render(gl, scene, camera, t);
     gl.setRenderTarget(null);
     gl.render(scene, camera);
   }, 1);

@@ -158,3 +158,23 @@ test("Hangar without WebGL: the controller panel works by keyboard, and the 2D s
   // The stack stays readable as a list.
   await expect(hangar.getByRole("list", { name: "Stack" }).getByRole("listitem")).toHaveCount(18);
 });
+
+test("Launch to contact: the jump lands on Contact with focus on its heading", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "covered on desktop");
+  await open(page, "/?tier=high");
+  await page.evaluate(() => window.scrollTo(0, document.getElementById("build-log")!.offsetTop));
+  const gl = await page.waitForSelector(".stage[data-ready]", { timeout: 20000 }).then(() => true, () => false);
+  test.skip(!gl, "this browser couldn't start the WebGL stage");
+  await page.getByRole("button", { name: "Launch to contact" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-hyper", "");
+  await expect(page.locator("html")).not.toHaveAttribute("data-hyper", "", { timeout: 5000 });
+  await expect(page.locator("#contact-title")).toBeFocused();
+});
+
+test("Without the flight, the same button just goes to Contact", async ({ page }) => {
+  await open(page, "/");
+  await page.getByRole("button", { name: "Skip the flight" }).click();
+  await page.getByRole("button", { name: "Go to contact" }).click();
+  await expect(page.locator("#contact-title")).toBeFocused({ timeout: 5000 });
+  await expect(page.locator("html")).not.toHaveAttribute("data-hyper", "");
+});

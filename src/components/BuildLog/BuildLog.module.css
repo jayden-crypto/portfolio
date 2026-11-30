@@ -11,13 +11,23 @@
 .stats dd { margin: 0; font-size: var(--t-h3); font-weight: 620; font-variant-numeric: tabular-nums; }
 
 .timeline { display: grid; gap: var(--s-4); grid-row: span 2; }
-.frame img {
-  width: 100%;
+.stack {
+  position: relative;
   aspect-ratio: 16 / 10;
-  object-fit: cover;
-  object-position: top;
   border-radius: 8px;
+  overflow: hidden;
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--text) 30%, transparent);
+}
+.layer, .layer img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.layer img { object-fit: cover; object-position: top; }
+/* The wipe's leading edge: a thin scan line, like the sensor sweep in the hero. */
+.wipe {
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--nav-green);
+  box-shadow: 0 0 12px var(--nav-green);
 }
 .frame figcaption { margin-top: var(--s-3); color: var(--text-2); font-size: var(--t-small); }
 
@@ -37,6 +47,8 @@
   border-bottom: 1px solid color-mix(in oklab, var(--text) 25%, transparent);
 }
 .commits time { color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.launch { grid-column: 1 / -1; display: flex; justify-content: center; padding-top: var(--s-6); }
 
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; gap: var(--s-6); }

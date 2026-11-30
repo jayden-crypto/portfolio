@@ -4,7 +4,7 @@ A single-page portfolio where scrolling is a climb from golden hour to space. On
 
 - **Spec:** `PORTFOLIO_BRIEF.md`. Local only and gitignored. It is the source of truth for content and the quality bar.
 - **Plan:** `PLAN.md`. Tokens, wireframes, scene graph, scroll flow, particle plan, TODO list.
-- **Status:** Phase 6 done (Hangar: Rapier playground with the stack as tokens, PID-held quadcopter with live gains, 2D fallback). Next: Phase 7 (hyperspace tunnel to contact + build log). Update this line at the end of each phase.
+- **Status:** Phase 7 done (hyperspace jump to Contact, scrubbable build log). All 10 effects are in. Next: Phase 8 (performance + accessibility pass: Lighthouse, throttled mobile, reduced motion, Chrome/Safari/Firefox). Update this line at the end of each phase.
 - `AGENTS.md` is written by `next dev`. It says to read `node_modules/next/dist/docs/` before using Next APIs; do that, because this Next version differs from older ones.
 
 ## Stack
@@ -43,7 +43,7 @@ node scripts/restyle-bench.mjs  # after build: cost of one custom-property write
 ## Architecture rules
 
 - **One clock.** R3F uses `frameloop="never"`. `gsap.ticker` advances Lenis, then ScrollTrigger, then the CSS vars, then `root.advance()`. Never add a separate `requestAnimationFrame` loop. **`advance()` takes seconds** (`performance.now() / 1000`): R3F sets `clock.elapsedTime` to it and derives `delta` from it.
-- **Frame priorities:** 0 = update (camera, layout, sims), 1 = main scene render (`<Renderer>`), 2 = hero overlay, 3 = genie overlay. Anything that moves objects in the main scene must run at priority 0. Set `activity.<layer>` while animating so the clock keeps full rate at rest.
+- **Frame priorities:** 0 = update (camera, layout, sims), 1 = main scene render (`<Renderer>`; during the hyperspace jump it renders through `src/gl/hyperspace/post.ts`), 2 = hero overlay, 3 = genie overlay. Anything that moves objects in the main scene must run at priority 0. Set `activity.<layer>` while animating so the clock keeps full rate at rest.
 - **Scroll state** goes into the zustand store as transient `setState` writes. `useFrame` reads `getState()`. React components subscribe only to coarse values (the active waypoint), never per frame.
 - **`src/lib/waypoints.ts` is the single table** for altitude, sky color, spline knot and particle target per section. Don't hard-code those anywhere else.
 - **One `<Canvas>`, one WebGL context**, fixed behind the DOM, `aria-hidden`, lazy-loaded after first paint. The `gl/` folder must never be imported by the initial bundle.
@@ -60,6 +60,8 @@ node scripts/restyle-bench.mjs  # after build: cost of one custom-property write
 - The `react-hooks/immutability` and `react-hooks/use-memo` lint rules are off for `src/gl/**` only, because R3F mutates three.js objects inside `useFrame` by design.
 - Seeded randomness only (`src/gl/rng.ts`), so screenshots and the build log are reproducible.
 - **Particle spine** (`src/gl/particles/`): targets are built in `targets.worker.ts` from pure functions in `sample.ts` (unit-tested). Emblems are authored in **camera space** and transformed by the live camera matrix in the sim, so they form in their section's open area at any scroll position. Place new emblems in empty screen regions, never behind text. Docked shapes render dim (all particles in a small area); the stream renders brighter.
+- **Hyperspace jump** (`launch()` in `src/lib/scroll.ts`): Launch button, Contact in the altimeter/palette, or scrolling *gradually* down past the Build log (flight index 5.4). It locks Lenis for 1.2 s, hides the content (`html[data-hyper]`), then cuts to Contact and focuses its heading. Without the flight or WebGL it's a plain fly-to. Programmatic scrolls never trigger it.
+- **Initial JS is at ~197 KB of 200 KB.** Data that grows (the commit history) goes through server components as props (HTML), never imported into client code. New client features must be lazy or tiny; run `npm run budget`.
 - **Text zones** (`src/gl/textZones.ts`): `.panel` and `[data-text-zone]` (`="fixed"` for fixed chrome) mark where text is. Additive GL fades out inside them under paper text. New text containers outside a `.panel` need `data-text-zone`.
 - **Drone** follows DOM anchors (`#drone-anchor` in the hero, `#drone-away` in the take-off gap), so it only ever flies in open sky. Its dissolve threshold is one function (`dissolveThreshold`) shared by the mesh attribute and the particle samples, so particles release exactly where the surface burns.
 

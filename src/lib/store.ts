@@ -12,6 +12,8 @@ type State = {
   altitude: number;
   velocity: number;
   throttle: number;
+  /** Hyperspace jump progress, 0 → 1 over ~1.2 s (0 when not jumping). */
+  hyperT: number;
   /** Fractional waypoint index (eased), drives the camera spline. */
   flightIndex: number;
   /** Current scroll offset in px. Read this, not window.scrollY: reading scrollY forces a layout. */
@@ -28,6 +30,8 @@ type State = {
   workGL: boolean;
   /** True while the WebGL/Rapier hangar is running (the 2D fallback and visible token list step aside). */
   hangarGL: boolean;
+  /** True during the hyperspace jump to Contact. */
+  hyper: boolean;
   /** GPU quality tier: decided once, after first paint. "low" means no WebGL at all. */
   tier: Tier | "unknown";
 };
@@ -40,6 +44,7 @@ export const useFlight = create<State>(() => ({
   velocity: 0,
   throttle: 0,
   flightIndex: 0,
+  hyperT: 0,
   scrollY: 0,
   wp: "ground",
   mode: "flight",
@@ -49,11 +54,15 @@ export const useFlight = create<State>(() => ({
   workIndex: 0,
   workGL: false,
   hangarGL: false,
+  hyper: false,
   tier: "unknown",
 }));
 
 /** True when the full flight runs: flight mode and no reduced-motion preference. */
 export const isFlying = (s: Pick<State, "mode" | "reducedMotion">) => s.mode === "flight" && !s.reducedMotion;
+
+/** The jump needs the flight and a WebGL stage. */
+export const canJump = (s: Pick<State, "mode" | "reducedMotion" | "tier">) => isFlying(s) && (s.tier === "high" || s.tier === "mid");
 
 export const MODE_KEY = "altitude:mode";
 

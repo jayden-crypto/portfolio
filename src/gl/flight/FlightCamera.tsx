@@ -19,7 +19,7 @@ export function FlightCamera() {
   const p = useMemo(() => new Vector3(), []);
   const tan = useMemo(() => new Vector3(), []);
   const euler = useMemo(() => new Euler(0, 0, 0, "YXZ"), []);
-  const st = useRef({ yaw: 0, bank: 0, fov: 50, init: false });
+  const st = useRef({ yaw: 0, bank: 0, fov: 50, init: false, hyper: false });
 
   useFrame((state, dt) => {
     const f = useFlight.getState();
@@ -52,10 +52,13 @@ export function FlightCamera() {
     euler.set(pitch + sy * shake, s.yaw + sx * shake, s.bank);
     camera.quaternion.setFromEuler(euler);
 
-    // Speed reads as a wider field of view.
-    const fov = 50 + f.throttle * 9;
-    if (Math.abs(fov - s.fov) > 0.01) {
-      s.fov = MathUtils.damp(s.fov, fov, 8, dt);
+    // Speed reads as a wider field of view; the hyperspace jump ramps it hard. The jump's start and end are
+    // set directly (no damping), so the cut to Contact is clean.
+    const fov = 50 + f.throttle * 9 + 64 * f.hyperT * f.hyperT;
+    const snap = f.hyper !== s.hyper;
+    s.hyper = f.hyper;
+    if (snap || f.hyper || Math.abs(fov - s.fov) > 0.01) {
+      s.fov = snap || f.hyper ? fov : MathUtils.damp(s.fov, fov, 8, dt);
       camera.fov = s.fov;
       camera.updateProjectionMatrix();
     }

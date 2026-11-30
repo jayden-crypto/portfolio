@@ -5,7 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { themeAt } from "./altitude";
-import { useFlight } from "./store";
+import { canJump, useFlight } from "./store";
 import { WAYPOINTS, altitudeAt, flightIndexAt, type WaypointId } from "./waypoints";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -76,10 +76,14 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
     const altitude = altitudeAt(y, anchors);
     const target = smooth ? Math.min(1, Math.abs(v) / 2600) : 0;
     const throttle = s.throttle + (target - s.throttle) * (target > s.throttle ? 0.18 : 0.06);
+    const flightIndex = flightIndexAt(y, anchors);
+    // Scrolling gradually out of the Build log toward Contact launches the jump. Programmatic jumps
+    // (nav, tests) cross the threshold in one frame from far away and don't count.
+    if (smooth && !s.hyper && v > 0 && s.flightIndex >= 5.0 && s.flightIndex < JUMP_AT && flightIndex >= JUMP_AT) launch();
     useFlight.setState({
       altitude,
       scrollY: y,
-      flightIndex: flightIndexAt(y, anchors),
+      flightIndex,
       velocity: v,
       throttle,
       progress: y / Math.max(1, ScrollTrigger.maxScroll(window)),
@@ -137,10 +141,45 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
   };
 }
 
+/** Fractional waypoint index at which scrolling down from the Build log launches the jump. */
+const JUMP_AT = 5.4;
+const JUMP_SECONDS = 1.2;
+
+/**
+ * The hyperspace jump to Contact: scroll locks, the content steps back, the GL stretches the particle
+ * spine into streaks (FOV ramp, radial blur, chromatic aberration, bloom) for ~1.2 s, then a clean cut:
+ * the page is at Contact and focus is on its heading. Without the flight or WebGL it's a plain fly-to.
+ */
+export function launch(): void {
+  const contact = document.getElementById("contact");
+  const s = useFlight.getState();
+  if (!contact || s.hyper) return;
+  if (!lenis || !canJump(s)) return flyTo("contact", { plain: true });
+  const root = document.documentElement;
+  useFlight.setState({ hyper: true, hyperT: 0 });
+  lenis.stop();
+  root.dataset.hyper = "";
+  const p = { t: 0 };
+  gsap.to(p, {
+    t: 1,
+    duration: JUMP_SECONDS,
+    ease: "power2.in",
+    onUpdate: () => useFlight.setState({ hyperT: p.t }),
+    onComplete: () => {
+      lenis?.start();
+      lenis?.scrollTo(contact, { immediate: true, force: true });
+      useFlight.setState({ hyper: false, hyperT: 0 });
+      delete root.dataset.hyper;
+      contact.querySelector<HTMLElement>("h2")?.focus({ preventScroll: true });
+    },
+  });
+}
+
 /** Fly to a waypoint. Moves focus to the section heading once there, for keyboard and screen-reader users. */
-export function flyTo(id: WaypointId | string) {
+export function flyTo(id: WaypointId | string, opts: { plain?: boolean } = {}): void {
   const el = document.getElementById(id);
   if (!el) return;
+  if (id === "contact" && !opts.plain && canJump(useFlight.getState())) return launch();
   const focus = () => {
     const h = el.querySelector<HTMLElement>("h1, h2");
     h?.focus({ preventScroll: true });

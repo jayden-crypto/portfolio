@@ -467,3 +467,9 @@ Subagents prototype the fluid sim and the genie shader in isolation before integ
 - **Tokens never land on the drone** (they spawn on either side of its column) and are smaller on narrow stages, so the drone isn't buried.
 - **Transfer:** 839 KB on load; 1.74 MB for the whole flight including Rapier (budget 4 MB).
 - **A hydration marker** (`html[data-hydrated]`) replaced a race in the e2e tests (keys pressed before listeners attached).
+### Phase 7 notes
+- **The jump owns scrolling for 1.2 s**, then cuts cleanly to Contact and moves focus to its heading. Triggers: the Launch button, Contact in the altimeter/palette, or scrolling gradually down out of the Build log. Programmatic scrolls (tests, deep links) never trigger it.
+- **No postprocessing library.** Radial blur, chromatic aberration and bloom are one full-screen shader that exists only during the jump; the rest of the time the scene renders straight to screen. Jump frame cost: 1.6 ms p95 (M2).
+- **Streaks grow out of the spine**: they're drawn from the spine's own Contact target (the tunnel cylinder it forms on approach), so the particles visibly stretch into the jump.
+- **The content steps back during the jump** (opacity), so GL never sits behind readable text.
+- **Build log:** continuous scrub with a wipe between phases; the commit list follows the scrub. Commit data is passed from a server component as props, so it lives in the HTML and doesn't grow the JS bundle with every commit.

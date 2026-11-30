@@ -129,6 +129,20 @@ for (const run of RUNS) {
     await page.waitForTimeout(1200);
   }
 
+  // 4) Hyperspace: Launch from the Build log (streaks + FOV ramp + the post pass).
+  if (await page.evaluate(() => { const b = document.getElementById("build-log"); if (b) window.scrollTo(0, b.offsetTop); return !!b; })) {
+    await page.waitForTimeout(1500);
+    const btn = page.getByRole("button", { name: "Launch to contact" });
+    if (await btn.count()) {
+      await take();
+      await btn.click();
+      await page.waitForTimeout(1400);
+      results.push(row("hyperspace jump", await take(), "1.2 s"));
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(1200);
+  }
+
   // 2) Fly the whole page: steady wheel input, then let Lenis settle.
   await page.mouse.move(run.viewport.width / 2, run.viewport.height / 2);
   await take();

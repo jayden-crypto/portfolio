@@ -1,8 +1,8 @@
 # Handoff: Altitude portfolio (verify state with `git log --oneline -5` and `git status`)
-- Phases 0–6 shipped (Phase 6: Rapier hangar, PID-held quad with live gains, turtle mode, 2D fallback). Next: Phase 7, hyperspace tunnel to Contact + build-log scrubber polish.
-- Perf after Phase 6 (verify with `npm run build && npm run fps`): hangar p95 ~3.1 ms, carousel ~1.3 ms, flight ~3.3 ms; transfer 839 KB on load, 1.74 MB full flight.
+- Phases 0–7 shipped; all 10 brief effects are in. Next: Phase 8, the perf + a11y pass (Lighthouse ≥90 perf / 100 a11y, throttled mobile, reduced motion, Chrome/Safari/Firefox).
+- Perf after Phase 7 (verify with `npm run build && npm run fps`): hangar p95 ~3 ms, jump ~1.6 ms, flight ~2.2 ms; transfer 839 KB on load, ~1.75 MB full flight.
 - Watch: #shell must keep `color: var(--text)` (body sits above it); the e2e test "live theme color" guards this.
-- Next step: Phase 7. Initial JS is 197.8 KB of 200 KB: hyperspace code must live in the lazy GL chunk. The spine already has a streak-cylinder target (index 6).
+- Next step: Phase 8. Safari/Firefox are untested so far (WebGL2 float targets, :has(), linear() easing, requestIdleCallback fallback). Initial JS 197.1 KB of 200 KB.
 - Decided: WebGL2 + GLSL, not WebGPU (pmndrs postprocessing is WebGL-only). CSS Modules, no Tailwind.
 - Fixed: R3F `advance()` takes seconds; it was given ms until Phase 5 (all sims ran at the dt clamp). Re-tune anything against real-speed screenshots.
 - Decided: fps is measured as frame cost (`?probe` + gl.finish, now split GL/style/layout), because headless has no vsync.

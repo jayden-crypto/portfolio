@@ -193,6 +193,10 @@ html.flying:not([data-gl]) #shell { background: var(--sky); }
 }
 .stage[data-ready] { opacity: 1; }
 
+/* Hyperspace: the content steps back while the GL jumps; the cut to Contact brings it straight back. */
+html[data-hyper] #main,
+html[data-hyper] nav[aria-label="Waypoints"] { opacity: 0; transition: opacity 280ms var(--ease-out); pointer-events: none; }
+
 /* Flight mode: sections are waypoints with sky between them. */
 html.flying .section:not(.section--ground):not(.section--contact) { padding-block: 22vh; }
 

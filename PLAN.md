@@ -427,7 +427,7 @@ Subagents prototype the fluid sim and the genie shader in isolation before integ
 
 ## 15. TODO list (open from day one)
 
-- [ ] `public/resume.pdf`: not yet supplied (Question 1)
+- [x] `public/resume.pdf`: copied unedited from the version without a phone number (no company name in text or metadata)
 - [x] Git author email: the GitHub noreply address, set in this repo's local config only
 - [ ] Portrait: `me.jpg` is a placeholder. Swap the file and run `npm run depth`
 - [x] Positioning: headline + support line from the user (§0)

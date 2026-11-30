@@ -52,5 +52,14 @@
       "390": "/buildlog/06-hangar-and-pid-drone-41b6a8c-390.webp",
       "1440": "/buildlog/06-hangar-and-pid-drone-41b6a8c-1440.webp"
     }
+  },
+  {
+    "phase": 7,
+    "name": "Hyperspace and build log",
+    "hash": "0a9574d",
+    "src": {
+      "390": "/buildlog/07-hyperspace-and-build-log-0a9574d-390.webp",
+      "1440": "/buildlog/07-hyperspace-and-build-log-0a9574d-1440.webp"
+    }
   }
 ]

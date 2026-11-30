@@ -34,5 +34,14 @@
       "390": "/buildlog/04-particle-spine-761f81c-390.webp",
       "1440": "/buildlog/04-particle-spine-761f81c-1440.webp"
     }
+  },
+  {
+    "phase": 5,
+    "name": "Work carousel",
+    "hash": "5428324",
+    "src": {
+      "390": "/buildlog/05-work-carousel-5428324-390.webp",
+      "1440": "/buildlog/05-work-carousel-5428324-1440.webp"
+    }
   }
 ]

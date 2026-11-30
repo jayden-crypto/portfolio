@@ -31,11 +31,10 @@ import { QUAD, QuadController, ROTORS, type Quat, type V3, rotate } from "@/lib/
 import { useFlight } from "@/lib/store";
 import { activity } from "../activity";
 import { ARM, MOTORS, buildBlade, buildDisc, buildFrame } from "../drone/build";
-import { rng } from "../rng";
 
 /**
- * The hangar: a Rapier playground over the #hangar-stage box, in camera space, in meters. The stack falls in
- * as physical tokens; a quadcopter hovers in the middle under the QuadController (the same code, force for
+ * The hangar: a Rapier playground over the #hangar-stage box, in camera space, in meters. The stack stands
+ * as physical tokens in brick stacks; a quadcopter hovers in the middle under the QuadController (the same code, force for
  * force, that tests/pid.test.ts flies in Rapier). Click applies an impulse at the hit point; drag flings.
  */
 
@@ -170,41 +169,39 @@ export default function HangarScene() {
       world.createCollider(RAPIER.ColliderDesc.cuboid(0.42, 0.05, 0.42).setMass(QUAD.mass).setFriction(0.5).setRestitution(0.3), drone);
       s.drone = drone;
 
-      // Tokens: sized like the DOM tokens at this scale, spawned in the upper part of the box; they rain in.
+      // Tokens: sized like the DOM tokens at this scale, built as tidy brick stacks either side of the drone's
+      // column (never under it), resting and asleep, so the first click or flick is what knocks them down.
       const family = getComputedStyle(document.body).fontFamily;
-      // Narrow stages get smaller tokens (all of them still fall in), so they don't bury the drone.
-      // Bold slabs: bigger on wide stages, smaller on narrow ones so they never bury the drone.
+      // Bold slabs: bigger on wide stages, smaller on narrow ones so the stacks stay low beside the drone.
       const k = s.geo.w < 600 ? 0.75 : 1.45;
       const fontPx = 18 * k;
       const measureCtx = document.createElement("canvas").getContext("2d")!;
       measureCtx.font = `780 ${fontPx}px ${family}`;
       (measureCtx as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = "condensed";
-      // Tokens rain in on both sides of the drone's column (never onto it), alternating left and right.
-      const rnd = rng(5);
       const keep = Math.min(0.62, W * 0.2); // half-width of the drone's clear column
-      const cursor = { left: -keep, right: keep }, rows = { left: 0, right: 0 };
+      // Four stacks: left and right of the column, each a front and a back wall.
+      const SLOTS_Z = [-BOX_D * 0.32, -BOX_D * 0.68];
+      const piles = [0, 1, 2, 3].map(() => ({ cursor: 0, row: 0 }));
       s.tokens = STACK.map((label, i) => {
         const hPx = 40 * k, wPx = Math.ceil(measureCtx.measureText(label.toUpperCase()).width) + 34 * k;
         const w = wPx / ppm, h = hPx / ppm, d = h * 0.7;
-        const lane = i % 2 ? "right" : "left";
-        let px: number;
-        if (lane === "right") {
-          if (cursor.right + w > W / 2 - 0.05) { cursor.right = keep; rows.right++; }
-          px = cursor.right + w / 2;
-          cursor.right += w + 0.05;
-        } else {
-          if (cursor.left - w < -W / 2 + 0.05) { cursor.left = -keep; rows.left++; }
-          px = cursor.left - w / 2;
-          cursor.left -= w + 0.05;
-        }
-        const row = rows[lane];
+        const right = i % 2 === 1, slot = (i >> 1) % 2;
+        const pile = piles[(right ? 2 : 0) + slot];
+        const span = W / 2 - 0.04 - keep; // room in this lane
+        const stagger = pile.row % 2 ? Math.min(0.12, span * 0.1) : 0; // bricks, not columns
+        if (pile.cursor > 0 && stagger + pile.cursor + w > span) { pile.cursor = 0; pile.row++; }
+        const off = (pile.row % 2 ? Math.min(0.12, span * 0.1) : 0) + pile.cursor;
+        pile.cursor += w + 0.01;
+        // Distance from the column edge to the token's centre, kept inside the side wall.
+        const reach = Math.min(off + w / 2, W / 2 - 0.02 - w / 2 - keep);
+        const px = right ? keep + reach : -keep - reach;
         const body = world.createRigidBody(
           RAPIER.RigidBodyDesc.dynamic()
-            .setTranslation(px, H * (0.6 + 0.12 * (row % 3)) + rnd() * 0.08, -0.2 - rnd() * (BOX_D - 0.4))
-            .setRotation(quatFromEuler((rnd() - 0.5) * 1.2, (rnd() - 0.5) * 0.8, (rnd() - 0.5) * 1.2)),
+            .setTranslation(px, h / 2 + pile.row * (h + 0.002) + 0.001, SLOTS_Z[slot])
+            .setSleeping(true),
         );
         world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setDensity(45).setFriction(0.6).setRestitution(0.3), body);
-        const ember = i % 4 === 1; // every fourth slab in the accent
+        const ember = i % 5 === 1; // one slab in five in the accent, one in each stack
         const tex = tokenTexture(label, wPx, hPx, family, fontPx, ember ? PALETTE.accent : PAPER);
         const face = new MeshStandardMaterial({ map: tex, roughness: 0.75 });
         const side = new MeshStandardMaterial({ color: new Color(ember ? "#C2430F" : "#D8D0C2"), roughness: 0.8 });
@@ -431,10 +428,4 @@ export default function HangarScene() {
       </group>
     </group>
   );
-}
-
-function quatFromEuler(x: number, y: number, z: number) {
-  const c1 = Math.cos(x / 2), c2 = Math.cos(y / 2), c3 = Math.cos(z / 2);
-  const s1 = Math.sin(x / 2), s2 = Math.sin(y / 2), s3 = Math.sin(z / 2);
-  return { x: s1 * c2 * c3 + c1 * s2 * s3, y: c1 * s2 * c3 - s1 * c2 * s3, z: c1 * c2 * s3 + s1 * s2 * c3, w: c1 * c2 * c3 - s1 * s2 * s3 };
 }

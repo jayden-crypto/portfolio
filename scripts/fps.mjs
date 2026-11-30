@@ -112,6 +112,23 @@ for (const run of RUNS) {
     await page.waitForTimeout(1200);
   }
 
+  // 3) Hangar: Rapier + the PID drone, with knocks and flicks while it recovers.
+  if (await page.evaluate(() => { const h = document.getElementById("hangar"); if (h) window.scrollTo(0, h.offsetTop + 120); return !!h; })) {
+    const ready = await page.waitForFunction(() => document.getElementById("hangar")?.hasAttribute("data-gl"), null, { timeout: 20000 }).then(() => true, () => false);
+    const box = ready ? await page.locator("#hangar-stage").boundingBox() : null;
+    if (box) {
+      await page.waitForTimeout(2500); // tokens settle
+      await take();
+      for (let k = 0; k < 4; k++) {
+        await page.mouse.click(box.x + box.width * (0.3 + 0.13 * k), box.y + box.height * 0.6);
+        await page.waitForTimeout(900);
+      }
+      results.push(row("hangar, physics + PID", await take(), "4 clicks"));
+    }
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.waitForTimeout(1200);
+  }
+
   // 2) Fly the whole page: steady wheel input, then let Lenis settle.
   await page.mouse.move(run.viewport.width / 2, run.viewport.height / 2);
   await take();

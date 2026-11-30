@@ -1,5 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { type Page, expect, test } from "@playwright/test";
+
+/** Load a page and wait until the app has hydrated (its listeners are attached). */
+async function open(page: Page, url: string) {
+  await page.goto(url);
+  await page.locator("html[data-hydrated]").waitFor({ state: "attached" });
+}
 
 test("home has no axe violations", async ({ page }) => {
   await page.goto("/");
@@ -32,7 +38,7 @@ test("resume link downloads with a neutral file name", async ({ page }) => {
 });
 
 test("case study opens from a card, is routed, and closes with Esc and Back", async ({ page }) => {
-  await page.goto("/");
+  await open(page, "/");
   await page.locator("#work").getByRole("link", { name: "Ghostwatch" }).click();
   await expect(page).toHaveURL(/\/work\/ghostwatch$/);
   const dialog = page.getByRole("dialog", { name: "Ghostwatch" });
@@ -59,7 +65,7 @@ test("case study deep link opens directly", async ({ page }) => {
 test("command palette: keyboard open, filter, copy email", async ({ page, context, browserName }, info) => {
   test.skip(info.project.name === "mobile", "keyboard shortcut is a desktop affordance");
   if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/");
+  await open(page, "/");
   await page.keyboard.press("ControlOrMeta+k");
   const input = page.getByRole("combobox");
   await expect(input).toBeFocused();
@@ -73,7 +79,7 @@ test("command palette: keyboard open, filter, copy email", async ({ page, contex
 });
 
 test("recruiter mode is remembered for the visit", async ({ page }) => {
-  await page.goto("/");
+  await open(page, "/");
   await page.getByRole("button", { name: "Skip the flight" }).click();
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-mode", "recruiter");
@@ -129,4 +135,26 @@ test("Work carousel in WebGL mode: keyboard rotates, Enter opens, Esc folds it h
   await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 5000 });
   await expect(page).not.toHaveURL(/\/work\//); // Back restores the previous URL (here with ?tier=high)
   await expect(page.locator("#work-cards a", { hasText: "Ghostwatch" })).toBeFocused();
+});
+
+test("Hangar without WebGL: the controller panel works by keyboard, and the 2D simulation starts", async ({ page }) => {
+  await open(page, "/");
+  await page.getByRole("button", { name: "Skip the flight" }).click();
+  const hangar = page.locator("#hangar");
+  await hangar.scrollIntoViewIfNeeded();
+  // Real, labelled range inputs.
+  const kd = hangar.getByRole("slider", { name: /Kd/ });
+  await expect(kd).toHaveValue("0.6");
+  await kd.focus();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(kd).toHaveValue("0.56");
+  await hangar.getByRole("button", { name: "Reset gains" }).click();
+  await expect(kd).toHaveValue("0.6");
+  await expect(hangar.getByText("A demo, not flight code.", { exact: false })).toBeVisible();
+  // The fallback flies the same controller.
+  await hangar.getByRole("button", { name: "Start simulation" }).click();
+  await expect(hangar.getByRole("img", { name: /drone simulation/ })).toBeVisible();
+  // The stack stays readable as a list.
+  await expect(hangar.getByRole("list", { name: "Stack" }).getByRole("listitem")).toHaveCount(18);
 });

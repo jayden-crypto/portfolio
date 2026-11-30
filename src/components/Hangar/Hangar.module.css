@@ -1,14 +1,14 @@
-.layout { display: grid; gap: var(--s-7); }
-.intro { font-size: var(--t-lead); color: var(--text-2); margin-top: var(--s-4); }
+.layout { display: grid; gap: var(--s-6); }
+.intro { font-size: var(--t-lead); color: var(--text-2); margin-top: var(--s-4); max-width: 46ch; }
 
 .tokens {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-3);
   max-width: 980px;
+  margin-top: var(--s-6);
 }
-
-/* Slabs, not pills: a hard edge suggests the 3D tokens they become in Phase 6. */
+/* Slabs, not pills: a hard edge, like the 3D tokens they become. */
 .token {
   padding: 10px 16px 11px;
   border: 1.5px solid var(--text);
@@ -16,4 +16,59 @@
   font-weight: 560;
   box-shadow: 0 3px 0 0 var(--text);
   transform: rotate(calc((var(--i) * 37 % 7 - 3) * 0.35deg));
+}
+/* WebGL hangar running: the tokens are physical objects on the stage; the list stays for screen readers. */
+:global(#hangar[data-gl]) .tokens {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap;
+  margin: -1px;
+}
+
+.lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  gap: var(--s-6);
+  align-items: start;
+}
+.stageWrap { display: grid; gap: var(--s-3); }
+.stage {
+  position: relative;
+  height: clamp(380px, 52vh, 540px);
+  border-radius: var(--radius-card);
+}
+.stage[data-gl] { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.hint { font-size: var(--t-small); color: var(--text-2); justify-self: start; }
+
+.fallback {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border: 1.5px dashed color-mix(in oklab, var(--text) 40%, transparent);
+  border-radius: var(--radius-card);
+  position: relative;
+}
+.fallbackCanvas { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--text); cursor: pointer; touch-action: manipulation; }
+.fallbackHint { position: absolute; left: var(--s-4); top: var(--s-3); font-size: var(--t-small); color: var(--text-2); }
+
+/* ── Controller panel ── */
+.pid { display: grid; gap: var(--s-4); }
+.pidTitle { font-size: var(--t-body); font-weight: 650; display: flex; align-items: center; gap: var(--s-2); }
+.live { width: 7px; height: 7px; border-radius: 50%; background: var(--nav-green); box-shadow: 0 0 0 1.5px var(--ink); }
+.gain { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--s-3); align-items: center; }
+.gain label { grid-column: 1 / -1; font-size: var(--t-small); }
+.gainName { font-weight: 650; }
+.gainHint { color: var(--text-2); }
+.gain input { width: 100%; accent-color: var(--text); height: 28px; }
+.gainValue { font-variant-numeric: tabular-nums; font-size: var(--t-small); min-width: 3.5ch; text-align: right; }
+.spark { display: grid; gap: var(--s-1); }
+.sparkCanvas { width: 100%; height: 56px; color: var(--text); }
+.spark figcaption { font-size: var(--t-small); color: var(--text-2); }
+.pid :global(.btn) { justify-self: start; }
+.honest { font-size: var(--t-small); color: var(--text-2); line-height: 1.45; }
+
+@media (max-width: 860px) {
+  .lab { grid-template-columns: 1fr; }
+  .stage { height: 480px; }
 }

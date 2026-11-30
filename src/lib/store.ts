@@ -26,6 +26,8 @@ type State = {
   workIndex: number;
   /** True while the WebGL cylinder draws the Work cards (the DOM list is then an invisible, focusable mirror). */
   workGL: boolean;
+  /** True while the WebGL/Rapier hangar is running (the 2D fallback and visible token list step aside). */
+  hangarGL: boolean;
   /** GPU quality tier: decided once, after first paint. "low" means no WebGL at all. */
   tier: Tier | "unknown";
 };
@@ -46,6 +48,7 @@ export const useFlight = create<State>(() => ({
   openSlug: null,
   workIndex: 0,
   workGL: false,
+  hangarGL: false,
   tier: "unknown",
 }));
 

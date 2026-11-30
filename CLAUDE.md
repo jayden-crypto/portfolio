@@ -4,7 +4,7 @@ A single-page portfolio where scrolling is a climb from golden hour to space. On
 
 - **Spec:** `PORTFOLIO_BRIEF.md`. Local only and gitignored. It is the source of truth for content and the quality bar.
 - **Plan:** `PLAN.md`. Tokens, wireframes, scene graph, scroll flow, particle plan, TODO list.
-- **Status:** Phase 5 done (Work: WebGL cylinder carousel, spring flip, velocity bend + chromatic aberration, clip-path open, genie close). Next: Phase 6 (Hangar: physics playground + PID drone). Update this line at the end of each phase.
+- **Status:** Phase 6 done (Hangar: Rapier playground with the stack as tokens, PID-held quadcopter with live gains, 2D fallback). Next: Phase 7 (hyperspace tunnel to contact + build log). Update this line at the end of each phase.
 - `AGENTS.md` is written by `next dev`. It says to read `node_modules/next/dist/docs/` before using Next APIs; do that, because this Next version differs from older ones.
 
 ## Stack
@@ -26,7 +26,7 @@ npm run dev            # dev server
 npm run build          # prebuild (fetch-buildlog) + static export to out/
 npm run lint           # eslint
 npm run typecheck      # tsc --noEmit
-npm test               # vitest: pid, altitude contrast, waypoints
+npm test               # vitest: PID + quad controller flown in real Rapier, altitude contrast, waypoints, particle sampling
 npm run e2e            # playwright against out/: axe, routing, keyboard, recruiter mode, no-JS
 npm run shoot          # review screenshots 1440×900 + 390×844 → .shots/ (fails on console errors)
 npm run shoot -- --phase N --name "Phase name"   # also writes public/buildlog/ frames for HEAD
@@ -50,7 +50,9 @@ node scripts/restyle-bench.mjs  # after build: cost of one custom-property write
 - **The DOM is the truth.** Every section is semantic HTML with real content, and the site is fully usable with WebGL off, in recruiter mode and under reduced motion. GL is the presentation layer.
 - **Work cards** are GL planes (faces drawn with Canvas 2D in the page font, `src/gl/work/faces.ts`) laid out over the DOM list's box. The DOM list stays as the invisible, focusable mirror (`#work-cards[data-gl]`): same links, same order, one shared `workIndex` in the store. GL↔DOM go through `src/lib/workBridge.ts` (no three.js; initial bundle). Every carousel interaction must also work in list mode (low tier, recruiter, reduced motion).
 - **Shaders** live in `*.glsl.ts` files as `/* glsl */` template strings.
-- **Pure math** (`pid.ts`, `contrast.ts`, `altitude.ts`, `waypoints.ts`) has no three or React imports and is unit-tested.
+- **Pure math** (`pid.ts`, `quad.ts`, `color.ts`, `altitude.ts`, `waypoints.ts`) has no three or React imports and is unit-tested.
+- **The hangar controller is tested in physics, not just in isolation.** `tests/pid.test.ts` flies `QuadController` in `@dimforge/rapier3d-compat` (the same build the site loads), applying forces exactly as `src/gl/hangar/HangarScene.tsx` does: hover, knock recovery, upside-down and on-its-side recovery (turtle mode), and visible oscillation when detuned. Change the controller or its force application only with those tests passing.
+- **Rapier is used directly, not through @react-three/rapier**: the playground lives in camera space over the `#hangar-stage` box, and the wrapper treats physics space as three's world space. Rapier (820 KB gz) loads lazily once the visitor is past Flight log.
 - Stop rendering when the tab is hidden. Use on-demand rendering where a section is static (contact).
 - **Theme variables live on `#shell`, never `:root`.** A style change on the root element restyles the whole document (measured 1.6 ms per write, even for an unused variable); `#shell` restyles only what uses the variable. `#shell` re-declares `color: var(--text)`, because body sits above it. `--throttle` goes on the hero name only. Muted text and the plate are banded by altitude (`themeAt`), so they change about 26 times per climb, not every frame. Never read `window.scrollY` or layout inside the frame loop: use `useFlight.getState().scrollY`.
 - **GL never fights the text.** Every GL material reads the shared sky uniforms in `src/gl/skyState.ts` (from the same `themeAt()` as the DOM), and may only move luminance *away* from the text color (`sky.away`: lighter under ink, darker under paper). The sky itself is a linear-RGB mix of two AA-tested ends. Any new GL layer behind text must follow this rule.

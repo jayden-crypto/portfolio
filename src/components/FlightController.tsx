@@ -22,6 +22,10 @@ export function FlightController() {
     root.dataset.mode = mode;
     useFlight.setState({ mode, reducedMotion: mq.matches });
 
+    // Every effect of the first commit has run (this component is mounted last): listeners such as the
+    // Cmd/Ctrl+K shortcut are live. Tests wait for this instead of sleeping.
+    root.dataset.hydrated = "";
+
     let handle: { destroy: () => void } | null = null;
     let flying: boolean | null = null;
     const apply = () => {

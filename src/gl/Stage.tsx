@@ -1,7 +1,7 @@
 "use client";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import gsap from "gsap";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Color, MathUtils } from "three";
 import { useFlight } from "@/lib/store";
 import { activity } from "./activity";
@@ -52,6 +52,7 @@ export default function Stage({ tier }: { tier: StageTier }) {
         <Drone />
         <Spine size={q.particles} />
         <Carousel textureScale={q.cardTexture} />
+        <HangarMount />
         <HeroLayer fluid={q.fluid} />
       </Canvas>
     </div>
@@ -88,7 +89,7 @@ function Clock({ tier }: { tier: StageTier }) {
     const tick = () => {
       const now = performance.now();
       const s = useFlight.getState();
-      const resting = Math.abs(s.velocity) < 2 && s.throttle < 0.01 && !activity.hero && !activity.work;
+      const resting = Math.abs(s.velocity) < 2 && s.throttle < 0.01 && !activity.hero && !activity.work && !activity.hangar;
       if (resting && frame++ % 2) return;
       samples.push(now - last);
       last = now;
@@ -118,6 +119,23 @@ function Clock({ tier }: { tier: StageTier }) {
     return () => gsap.ticker.remove(tick);
   }, [advance, setDpr, gl, tier]);
   return null;
+}
+
+// Rapier (836 KB gz) loads only when the visitor is past Flight log, on the way to the hangar.
+const HangarScene = lazy(() => import("./hangar/HangarScene"));
+function HangarMount() {
+  const [on, setOn] = useState(() => useFlight.getState().flightIndex > 2.5);
+  useEffect(() => {
+    if (on) return;
+    return useFlight.subscribe((st) => {
+      if (st.flightIndex > 2.5) setOn(true);
+    });
+  }, [on]);
+  return on ? (
+    <Suspense fallback={null}>
+      <HangarScene />
+    </Suspense>
+  ) : null;
 }
 
 /** Priority 1: the world. Overlay layers (the hero) render at priority 2 on top. */

@@ -1,8 +1,8 @@
 # Handoff: Altitude portfolio (verify state with `git log --oneline -5` and `git status`)
-- Phases 0–5 shipped (Phase 5: WebGL cylinder carousel, spring flip, bend + CA, clip-path open, genie close). Next: Phase 6, Hangar (Rapier playground + PID drone).
-- Perf after Phase 5 (verify with `npm run build && npm run fps`): carousel spinning p95 ~1.2 ms, desktop flight ~3.8 ms, Android proxy ~1.7 ms.
+- Phases 0–6 shipped (Phase 6: Rapier hangar, PID-held quad with live gains, turtle mode, 2D fallback). Next: Phase 7, hyperspace tunnel to Contact + build-log scrubber polish.
+- Perf after Phase 6 (verify with `npm run build && npm run fps`): hangar p95 ~3.1 ms, carousel ~1.3 ms, flight ~3.3 ms; transfer 839 KB on load, 1.74 MB full flight.
 - Watch: #shell must keep `color: var(--text)` (body sits above it); the e2e test "live theme color" guards this.
-- Next step: Phase 6. Rapier WASM (~700 KB) must lazy-load near the hangar; initial JS is 196 KB of 200 KB, so nothing new in the initial bundle.
+- Next step: Phase 7. Initial JS is 197.8 KB of 200 KB: hyperspace code must live in the lazy GL chunk. The spine already has a streak-cylinder target (index 6).
 - Decided: WebGL2 + GLSL, not WebGPU (pmndrs postprocessing is WebGL-only). CSS Modules, no Tailwind.
 - Fixed: R3F `advance()` takes seconds; it was given ms until Phase 5 (all sims ran at the dt clamp). Re-tune anything against real-speed screenshots.
 - Decided: fps is measured as frame cost (`?probe` + gl.finish, now split GL/style/layout), because headless has no vsync.

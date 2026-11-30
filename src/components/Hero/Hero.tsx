@@ -32,10 +32,11 @@ export function Hero() {
         <div className={s.visual}>
           {/* Where the WebGL drone hovers: open sky above the portrait, never behind text. */}
           <div id="drone-anchor" className={s.droneAnchor} aria-hidden="true" />
-          {/* The portrait file is the only input: swap public/assets/me.jpg and run `npm run depth`. */}
+          {/* The portrait file is the only input: swap public/assets/me.jpg and run `npm run depth`.
+              crossOrigin matches three's TextureLoader, so the WebGL portrait reuses this download. */}
           <figure className={s.portrait} id="hero-portrait">
             {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized by CSS */}
-            <img src="/assets/me.jpg" alt="Portrait of Karanveer Singh" fetchPriority="high" decoding="async" />
+            <img src="/assets/me.jpg" alt="Portrait of Karanveer Singh" fetchPriority="high" decoding="async" crossOrigin="anonymous" />
           </figure>
         </div>
       </div>

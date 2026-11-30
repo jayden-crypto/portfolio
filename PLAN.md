@@ -460,3 +460,10 @@ Subagents prototype the fluid sim and the genie shader in isolation before integ
 - **Wheel:** trackpad horizontal swipes and shift-wheel rotate the cylinder. A plain vertical wheel keeps scrolling the page: hijacking it on an endless cylinder would trap the visitor.
 - **Genie layering:** the genie draws in the WebGL overlay pass, behind the DOM, so the Work heading and controls stay on top while the panel folds. No stage lift needed.
 - **Clock bug found and fixed:** `advance()` was given milliseconds since Phase 2. Every simulation ran at its 1/30 s delta clamp (2× speed at 60 fps), and time-driven effects ran 1000× fast; the hero's opening sweep had never actually played. Effects were re-checked at the correct speed.
+### Phase 6 notes
+- **Rapier directly, not @react-three/rapier.** The playground is in camera space over the stage box; the wrapper assumes physics space = three world space. Using the engine directly is also exactly what the tests run.
+- **The controller is proven in physics.** Pure `QuadController` (position hold → attitude PIDs with derivative on measured rate and anti-windup → X-mixer), flown in Rapier in the tests: hover, knock recovery, upside-down and on-its-side recovery, and oscillation when detuned.
+- **Turtle mode.** A quad with one-way props can't right itself from its back or side (the lower rotors sit on the pivot). As on real FPV quads, the motors reverse; it's labelled on the page.
+- **Tokens never land on the drone** (they spawn on either side of its column) and are smaller on narrow stages, so the drone isn't buried.
+- **Transfer:** 839 KB on load; 1.74 MB for the whole flight including Rapier (budget 4 MB).
+- **A hydration marker** (`html[data-hydrated]`) replaced a race in the e2e tests (keys pressed before listeners attached).

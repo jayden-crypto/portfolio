@@ -139,6 +139,9 @@ export function Drone() {
     const cx = lerp(home.left + home.w / 2, away.left + away.w / 2, go);
     const cy = lerp(startY, size.height * 0.4, go);
     const w = lerp(home.w, away.w, go);
+    // FlightCamera moved the camera this frame, but its matrixWorld is only refreshed at render: refresh it now,
+    // or unproject mixes last frame's transform with this frame's position and the drone slides off while scrolling.
+    camera.updateMatrixWorld();
     v.ndc.set((cx / size.width) * 2 - 1, -(cy / size.height) * 2 + 1, 0.5).unproject(camera);
     v.dir.copy(v.ndc).sub(camera.position).normalize();
     v.pos.copy(camera.position).addScaledVector(v.dir, DEPTH);

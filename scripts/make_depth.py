@@ -1,7 +1,8 @@
 """Depth map for the hero's sensor view.
 
 Reads  public/assets/me.jpg
-Writes public/assets/me-depth.png — 16-bit grayscale, same resolution, near = bright.
+Writes public/assets/me-depth.png  — 16-bit grayscale master, same resolution, near = bright.
+       public/assets/me-depth.webp — 8-bit copy for the web (browsers decode PNGs to 8 bits anyway).
 
 Model: Depth Anything V2 Small via the transformers depth-estimation pipeline.
 It downloads once (~100 MB) into the Hugging Face cache, not the repo.
@@ -20,6 +21,7 @@ from transformers import pipeline
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "public/assets/me.jpg"
 OUT = ROOT / "public/assets/me-depth.png"
+OUT_WEB = ROOT / "public/assets/me-depth.webp"
 MODEL = "depth-anything/Depth-Anything-V2-Small-hf"
 
 
@@ -48,7 +50,9 @@ def main() -> None:
     depth = np.clip((depth - lo) / max(hi - lo, 1e-6), 0.0, 1.0)
 
     Image.fromarray((depth * 65535.0 + 0.5).astype(np.uint16)).save(OUT)
+    Image.fromarray((depth * 255.0 + 0.5).astype(np.uint8), mode="L").save(OUT_WEB, quality=92, method=6)
     print(f"wrote {OUT.relative_to(ROOT)} {w}x{h} (16-bit, near = bright) on {device}")
+    print(f"wrote {OUT_WEB.relative_to(ROOT)} ({OUT_WEB.stat().st_size // 1024} KB)")
 
 
 if __name__ == "__main__":

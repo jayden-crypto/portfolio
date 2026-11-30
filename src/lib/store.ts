@@ -14,6 +14,8 @@ type State = {
   throttle: number;
   /** Fractional waypoint index (eased), drives the camera spline. */
   flightIndex: number;
+  /** Current scroll offset in px. Read this, not window.scrollY: reading scrollY forces a layout. */
+  scrollY: number;
   // coarse, React-subscribed
   wp: WaypointId;
   mode: Mode;
@@ -32,6 +34,7 @@ export const useFlight = create<State>(() => ({
   velocity: 0,
   throttle: 0,
   flightIndex: 0,
+  scrollY: 0,
   wp: "ground",
   mode: "flight",
   reducedMotion: false,

@@ -61,6 +61,11 @@
   overflow: hidden;
   background: color-mix(in oklab, var(--text) 12%, var(--sky));
 }
+/* Once WebGL draws the portrait (with the sensor view underneath), the DOM image steps aside. It stays in
+   the document for the LCP, its alt text and the no-WebGL fallback. */
+.portrait[data-gl] { background: transparent; touch-action: pan-y; cursor: crosshair; }
+.portrait[data-gl] img { opacity: 0; }
+
 .portrait img {
   width: 100%;
   height: 100%;

@@ -30,7 +30,7 @@ export function Hero() {
           </ul>
         </div>
         {/* The portrait file is the only input: swap public/assets/me.jpg and run `npm run depth`. */}
-        <figure className={s.portrait}>
+        <figure className={s.portrait} id="hero-portrait">
           {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized by CSS */}
           <img src="/assets/me.jpg" alt="Portrait of Karanveer Singh" fetchPriority="high" decoding="async" />
         </figure>

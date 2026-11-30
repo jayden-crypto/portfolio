@@ -40,20 +40,32 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
   gsap.ticker.add(raf);
   gsap.ticker.lagSmoothing(0);
 
-  // Per-frame writes. Only touch the DOM when a value actually changes.
-  let lastSky = "";
-  let lastThrottle = -1;
+  // Per-frame writes. Every write to a :root custom property restyles the whole document, so each variable
+  // is written only when it changes perceptibly (≥ 3/255 in a channel), and --throttle (which re-lays-out
+  // the hero name via font-stretch) only while the name can be on screen.
+  const written = new Map<string, string>();
+  const near = (a: string, b: string) => {
+    if (!b) return false;
+    for (let i = 1; i < 7; i += 2) if (Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)) >= 3) return false;
+    return true;
+  };
+  const set = (name: string, value: string, colorTolerance = false) => {
+    const prev = written.get(name) ?? "";
+    if (value === prev || (colorTolerance && near(value, prev))) return;
+    written.set(name, value);
+    root.style.setProperty(name, value);
+  };
   const writeTheme = (altitude: number) => {
     const t = themeAt(altitude);
-    if (t.sky === lastSky) return;
-    lastSky = t.sky;
-    root.style.setProperty("--sky", t.sky);
-    root.style.setProperty("--text", t.text);
-    root.style.setProperty("--text-2", t.textMuted);
-    root.style.setProperty("--plate", t.plate);
-    root.style.setProperty("--plate-a", t.plateOn ? "1" : "0");
-    root.dataset.dark = String(t.dark);
+    set("--sky", t.sky, true);
+    set("--text", t.text);
+    set("--text-2", t.textMuted, true);
+    set("--plate", t.plate, true);
+    set("--plate-a", t.plateOn ? "1" : "0");
+    if (root.dataset.dark !== String(t.dark)) root.dataset.dark = String(t.dark);
   };
+  const HERO_ZONE = 1800; // m: above this the hero name is off screen
+
   const tick = () => {
     const y = lenis ? lenis.scroll : window.scrollY;
     const v = lenis ? lenis.velocity * 60 : 0; // px/s
@@ -63,6 +75,7 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
     const throttle = s.throttle + (target - s.throttle) * (target > s.throttle ? 0.18 : 0.06);
     useFlight.setState({
       altitude,
+      scrollY: y,
       flightIndex: flightIndexAt(y, anchors),
       velocity: v,
       throttle,
@@ -71,11 +84,7 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
 
     if (smooth) {
       writeTheme(altitude);
-      const q = Math.round(throttle * 100) / 100;
-      if (q !== lastThrottle) {
-        lastThrottle = q;
-        root.style.setProperty("--throttle", String(q));
-      }
+      set("--throttle", altitude < HERO_ZONE ? String(Math.round(throttle * 50) / 50) : "0");
     }
   };
   gsap.ticker.add(tick);

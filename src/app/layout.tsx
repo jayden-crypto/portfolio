@@ -24,9 +24,10 @@ export const metadata: Metadata = {
     title: SITE.name,
     description: SITE.headline,
     url: "/",
-    // TODO: og.png rendered from the hero scene (Phase 3).
+    // Rendered from the live hero scene by `npm run og`.
+    images: [{ url: "/og.jpg", width: 1200, height: 630, alt: `${SITE.name}: ${SITE.headline}` }],
   },
-  twitter: { card: "summary_large_image", title: SITE.name, description: SITE.headline },
+  twitter: { card: "summary_large_image", title: SITE.name, description: SITE.headline, images: ["/og.jpg"] },
 };
 
 export const viewport: Viewport = {

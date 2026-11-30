@@ -4,7 +4,9 @@ import gsap from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { Color, MathUtils } from "three";
 import { useFlight } from "@/lib/store";
+import { activity } from "./activity";
 import { Clouds } from "./clouds/Clouds";
+import { HeroLayer } from "./hero/HeroLayer";
 import { FlightCamera } from "./flight/FlightCamera";
 import { TIERS, type StageTier } from "./quality";
 import { Sky } from "./sky/Sky";
@@ -29,11 +31,13 @@ export default function Stage({ tier }: { tier: StageTier }) {
         }}
       >
         <Clock tier={tier} />
+        <Renderer />
         <SkySync />
         <FlightCamera />
         <Sky />
         <Stars count={q.stars} />
         <Clouds count={q.clouds} />
+        <HeroLayer fluid={q.fluid} />
       </Canvas>
     </div>
   );
@@ -54,8 +58,8 @@ function Clock({ tier }: { tier: StageTier }) {
     // Never on in normal use: finish() stalls the pipeline.
     const probe = new URLSearchParams(location.search).has("probe");
     const ctx = gl.getContext();
-    const cost: number[] = [];
-    if (probe) (window as unknown as { __frameCost: number[] }).__frameCost = cost;
+    const cost: { gl: number; dom: number; style: number; layout: number }[] = [];
+    if (probe) (window as unknown as { __frameCost: typeof cost }).__frameCost = cost;
     let frame = 0;
     let last = performance.now();
     const samples: number[] = [];
@@ -66,7 +70,7 @@ function Clock({ tier }: { tier: StageTier }) {
     const tick = () => {
       const now = performance.now();
       const s = useFlight.getState();
-      const resting = Math.abs(s.velocity) < 2 && s.throttle < 0.01;
+      const resting = Math.abs(s.velocity) < 2 && s.throttle < 0.01 && !activity.hero;
       if (resting && frame++ % 2) return;
       samples.push(now - last);
       last = now;
@@ -84,12 +88,26 @@ function Clock({ tier }: { tier: StageTier }) {
         const t0 = performance.now();
         advance(now);
         ctx.finish();
-        cost.push(performance.now() - t0);
+        const t1 = performance.now();
+        void getComputedStyle(document.body).color; // flush style only
+        const t2 = performance.now();
+        void document.documentElement.offsetHeight; // then layout
+        const t3 = performance.now();
+        cost.push({ gl: t1 - t0, dom: t3 - t1, style: t2 - t1, layout: t3 - t2 });
       } else advance(now);
     };
     gsap.ticker.add(tick);
     return () => gsap.ticker.remove(tick);
   }, [advance, setDpr, gl, tier]);
+  return null;
+}
+
+/** Priority 1: the world. Overlay layers (the hero) render at priority 2 on top. */
+function Renderer() {
+  useFrame(({ gl, scene, camera }) => {
+    gl.setRenderTarget(null);
+    gl.render(scene, camera);
+  }, 1);
   return null;
 }
 

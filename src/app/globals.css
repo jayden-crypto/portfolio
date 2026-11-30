@@ -187,6 +187,13 @@ p { text-wrap: pretty; }
 }
 .stage[data-ready] { opacity: 1; }
 
+/* In flight the theme already changes smoothly, frame by frame. Color transitions would restart on every
+   element at every theme write and keep the style engine busy for the whole climb, so in flight mode
+   only transforms and opacity animate. */
+html.flying *,
+html.flying *::before,
+html.flying *::after { transition-property: transform, translate, opacity, background-size !important; }
+
 /* Flight mode: sections are waypoints with sky between them. */
 html.flying .section:not(.section--ground):not(.section--contact) { padding-block: 22vh; }
 

@@ -1,12 +1,14 @@
 // Quality tiers. Detected once after first paint; `?tier=high|mid|low` overrides for testing.
 import { getGPUTier } from "detect-gpu";
 import type { Tier } from "@/lib/store";
+import type { FluidOptions } from "./hero/fluid";
 
 export type StageTier = Exclude<Tier, "low">;
 
-export const TIERS: Record<StageTier, { dpr: [number, number]; clouds: number; stars: number }> = {
-  high: { dpr: [1, 2], clouds: 150, stars: 1800 },
-  mid: { dpr: [1, 1.5], clouds: 70, stars: 900 },
+export const TIERS: Record<StageTier, { dpr: [number, number]; clouds: number; stars: number; fluid: FluidOptions }> = {
+  high: { dpr: [1, 2], clouds: 150, stars: 1800, fluid: { simRes: 128, dyeRes: 512, iterations: 20 } },
+  // Mid: fluid at quarter resolution (half per axis), fewer pressure iterations.
+  mid: { dpr: [1, 1.5], clouds: 70, stars: 900, fluid: { simRes: 64, dyeRes: 256, iterations: 12 } },
 };
 
 export async function detectTier(): Promise<Tier> {

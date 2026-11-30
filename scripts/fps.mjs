@@ -56,9 +56,44 @@ for (const run of RUNS) {
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: run.cpu });
   }
 
-  // Fly the whole page: steady wheel input, then let Lenis settle.
+  // Each probe sample is { gl, dom }: GL = advance() + finish(); DOM = the style/layout flush that the frame's
+  // CSS-variable writes cause, forced right after so it's measured instead of hidden in the browser's pipeline.
+  const take = async () => {
+    const raw = await page.evaluate(() => (window.__frameCost ?? []).splice(0));
+    const sort = (a) => a.slice().sort((x, y) => x - y);
+    return { gl: sort(raw.map((r) => r.gl)), dom: sort(raw.map((r) => r.dom)), style: sort(raw.map((r) => r.style)), layout: sort(raw.map((r) => r.layout)), total: sort(raw.map((r) => r.gl + r.dom)) };
+  };
+  const row = (label, all, note) => ({
+    run: `${run.name}: ${label}`,
+    renderer: renderer.replace(/^ANGLE \((.*)\)$/, "$1").replace(", Unspecified Version", ""),
+    tier: stage?.tier ?? "none",
+    dpr: stage?.dpr ?? "-",
+    frames: all.total.length,
+    "GL p95": all.gl.length ? pct(all.gl, 0.95).toFixed(2) + " ms" : "-",
+    "DOM p95": all.dom.length ? pct(all.dom, 0.95).toFixed(2) + " ms" : "-",
+    "style p95": all.style.length ? pct(all.style, 0.95).toFixed(2) + " ms" : "-",
+    "layout p95": all.layout.length ? pct(all.layout, 0.95).toFixed(2) + " ms" : "-",
+    "total p50": all.total.length ? pct(all.total, 0.5).toFixed(2) + " ms" : "-",
+    "total p95": all.total.length ? pct(all.total, 0.95).toFixed(2) + " ms" : "-",
+    "> 16.7 ms": all.total.length ? ((all.total.filter((c) => c > 16.7).length / all.total.length) * 100).toFixed(1) + "%" : "-",
+    note,
+  });
+
+  // 1) Hero: sweep the pointer across the portrait for ~4 s while the fluid sim runs.
+  const fig = await page.locator("#hero-portrait").boundingBox();
+  if (fig && fig.y < run.viewport.height) {
+    await take();
+    for (let i = 0; i < 240; i++) {
+      const t = i / 30;
+      await page.mouse.move(fig.x + fig.width * (0.5 + 0.4 * Math.sin(t * 2.1)), fig.y + Math.min(fig.height, run.viewport.height - fig.y) * (0.5 + 0.4 * Math.sin(t * 1.3)));
+      await page.waitForTimeout(16);
+    }
+    results.push(row("hero, fluid active", await take(), "pointer sweeps"));
+  }
+
+  // 2) Fly the whole page: steady wheel input, then let Lenis settle.
   await page.mouse.move(run.viewport.width / 2, run.viewport.height / 2);
-  await page.evaluate(() => { if (window.__frameCost) window.__frameCost.length = 0; });
+  await take();
   const t0 = Date.now();
   // Keep wheeling until the bottom: Lenis eases, so a fixed step count undershoots.
   for (let i = 0; i < 4000; i++) {
@@ -68,21 +103,8 @@ for (const run of RUNS) {
   }
   await page.waitForTimeout(1500);
   const seconds = (Date.now() - t0) / 1000;
-  const cost = (await page.evaluate(() => window.__frameCost ?? [])).slice().sort((a, b) => a - b);
   const reached = await page.evaluate(() => Math.round(scrollY / (document.documentElement.scrollHeight - innerHeight) * 100));
-  results.push({
-    run: run.name,
-    renderer: renderer.replace(/^ANGLE \((.*)\)$/, "$1").replace(", Unspecified Version", ""),
-    tier: stage?.tier ?? "none",
-    dpr: stage?.dpr ?? "-",
-    frames: cost.length,
-    "p50 cost": cost.length ? pct(cost, 0.5).toFixed(2) + " ms" : "-",
-    "p95 cost": cost.length ? pct(cost, 0.95).toFixed(2) + " ms" : "-",
-    "p99 cost": cost.length ? pct(cost, 0.99).toFixed(2) + " ms" : "-",
-    "> 16.7 ms": cost.length ? ((cost.filter((c) => c > 16.7).length / cost.length) * 100).toFixed(1) + "%" : "-",
-    "fps ceiling (p95)": cost.length ? Math.floor(1000 / pct(cost, 0.95)) : "-",
-    flown: `${reached}% in ${seconds.toFixed(0)} s`,
-  });
+  results.push(row("full flight", await take(), `${reached}% in ${seconds.toFixed(0)} s`));
   await ctx.close();
 }
 

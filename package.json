@@ -15,7 +15,8 @@
     "depth": "scripts/.venv/bin/python scripts/make_depth.py",
     "predev": "node scripts/copy-gpu-benchmarks.mjs",
     "fps": "node scripts/fps.mjs",
-    "budget": "node scripts/budget.mjs"
+    "budget": "node scripts/budget.mjs",
+    "og": "node scripts/og.mjs"
   },
   "dependencies": {
     "@react-three/fiber": "^9.8.2",

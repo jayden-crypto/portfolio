@@ -70,5 +70,14 @@
       "390": "/buildlog/08-performance-and-accessibility-bb9fc75-390.webp",
       "1440": "/buildlog/08-performance-and-accessibility-bb9fc75-1440.webp"
     }
+  },
+  {
+    "phase": 9,
+    "name": "Night flight redesign",
+    "hash": "964e8a3",
+    "src": {
+      "390": "/buildlog/09-night-flight-redesign-964e8a3-390.webp",
+      "1440": "/buildlog/09-night-flight-redesign-964e8a3-1440.webp"
+    }
   }
 ]

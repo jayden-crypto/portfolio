@@ -43,5 +43,14 @@
       "390": "/buildlog/05-work-carousel-5428324-390.webp",
       "1440": "/buildlog/05-work-carousel-5428324-1440.webp"
     }
+  },
+  {
+    "phase": 6,
+    "name": "Hangar and PID drone",
+    "hash": "41b6a8c",
+    "src": {
+      "390": "/buildlog/06-hangar-and-pid-drone-41b6a8c-390.webp",
+      "1440": "/buildlog/06-hangar-and-pid-drone-41b6a8c-1440.webp"
+    }
   }
 ]

@@ -42,27 +42,28 @@ import { rng } from "../rng";
 const DT = 1 / 120;
 const DEPTH = 9; // camera-space distance of the stage's front face
 const BOX_D = 1.2; // m, front to back
-const INK = "#15110D", PAPER = "#F5F1EA";
+const INK = "#15110D", PAPER = "#F2EEE6";
 
 type Token = { body: RAPIER.RigidBody; mesh: Mesh; mass: number };
 
-function tokenTexture(label: string, wPx: number, hPx: number, family: string, fontPx: number) {
+function tokenTexture(label: string, wPx: number, hPx: number, family: string, fontPx: number, bg = PAPER) {
   const k = 2;
   const c = document.createElement("canvas");
   c.width = Math.round(wPx * k);
   c.height = Math.round(hPx * k);
   const ctx = c.getContext("2d")!;
   ctx.scale(k, k);
-  ctx.fillStyle = PAPER;
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, wPx, hPx);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.5;
   ctx.strokeRect(0.75, 0.75, wPx - 1.5, hPx - 1.5);
   ctx.fillStyle = INK;
-  ctx.font = `560 ${fontPx}px ${family}`;
+  ctx.font = `780 ${fontPx}px ${family}`;
+  (ctx as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = "condensed";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(label, wPx / 2, hPx / 2 + 1);
+  ctx.fillText(label.toUpperCase(), wPx / 2, hPx / 2 + 1);
   const t = new CanvasTexture(c);
   t.colorSpace = SRGBColorSpace;
   t.minFilter = LinearFilter;
@@ -172,16 +173,18 @@ export default function HangarScene() {
       // Tokens: sized like the DOM tokens at this scale, spawned in the upper part of the box; they rain in.
       const family = getComputedStyle(document.body).fontFamily;
       // Narrow stages get smaller tokens (all of them still fall in), so they don't bury the drone.
-      const k = s.geo.w < 600 ? 0.7 : 1;
-      const fontPx = 16 * k;
+      // Bold slabs: bigger on wide stages, smaller on narrow ones so they never bury the drone.
+      const k = s.geo.w < 600 ? 0.75 : 1.45;
+      const fontPx = 18 * k;
       const measureCtx = document.createElement("canvas").getContext("2d")!;
-      measureCtx.font = `560 ${fontPx}px ${family}`;
+      measureCtx.font = `780 ${fontPx}px ${family}`;
+      (measureCtx as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = "condensed";
       // Tokens rain in on both sides of the drone's column (never onto it), alternating left and right.
       const rnd = rng(5);
       const keep = Math.min(0.62, W * 0.2); // half-width of the drone's clear column
       const cursor = { left: -keep, right: keep }, rows = { left: 0, right: 0 };
       s.tokens = STACK.map((label, i) => {
-        const hPx = 40 * k, wPx = Math.ceil(measureCtx.measureText(label).width) + 34 * k;
+        const hPx = 40 * k, wPx = Math.ceil(measureCtx.measureText(label.toUpperCase()).width) + 34 * k;
         const w = wPx / ppm, h = hPx / ppm, d = h * 0.7;
         const lane = i % 2 ? "right" : "left";
         let px: number;
@@ -201,9 +204,10 @@ export default function HangarScene() {
             .setRotation(quatFromEuler((rnd() - 0.5) * 1.2, (rnd() - 0.5) * 0.8, (rnd() - 0.5) * 1.2)),
         );
         world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setDensity(45).setFriction(0.6).setRestitution(0.3), body);
-        const tex = tokenTexture(label, wPx, hPx, family, fontPx);
+        const ember = i % 4 === 1; // every fourth slab in the accent
+        const tex = tokenTexture(label, wPx, hPx, family, fontPx, ember ? PALETTE.accent : PAPER);
         const face = new MeshStandardMaterial({ map: tex, roughness: 0.75 });
-        const side = new MeshStandardMaterial({ color: new Color("#D8D0C2"), roughness: 0.8 });
+        const side = new MeshStandardMaterial({ color: new Color(ember ? "#C2430F" : "#D8D0C2"), roughness: 0.8 });
         // RoundedBox groups: 0..5 = +x, −x, +y, −y, +z, −z. The label goes on ±z, the paper edge on the rest.
         const mesh = new Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(h, d) * 0.12), [side, side, side, side, face, face]);
         return { body, mesh, mass: body.mass() };

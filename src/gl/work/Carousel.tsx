@@ -21,6 +21,7 @@ import {
 } from "three";
 import { PROJECTS } from "@/content/projects";
 import { useFlight } from "@/lib/store";
+import { goToWork } from "@/lib/scroll";
 import { type Rect, workBridge, wrap } from "@/lib/workBridge";
 import { activity } from "../activity";
 import { CARD_H, CARD_W, drawBack, drawFront } from "./faces";
@@ -83,6 +84,9 @@ export function Carousel({ textureScale }: { textureScale: number }) {
     wheelUntil: 0,
     hover: -1,
     pxPerCard: 400,
+    pin: null as null | { secTop: number; span: number; rel: number },
+    /** After a drag/swipe/click, hold the turntable on this card until the scroll catches up with it. */
+    hold: null as number | null,
     layout: { cx: 0, cy: 0, w: 1, h: 1, r: 1, ppw: 1 },
   });
 
@@ -98,16 +102,28 @@ export function Carousel({ textureScale }: { textureScale: number }) {
     const measure = () => {
       const r = list.getBoundingClientRect();
       s.geo = { top: r.top + window.scrollY, left: r.left + window.scrollX, w: r.width, h: r.height };
+      // Pinned: the list lives in a sticky box, so its page position depends on scroll. Cache what's
+      // constant (the section's span, the list's offset inside the sticky box) and solve per frame.
+      const sticky = list.parentElement && getComputedStyle(list.parentElement).position === "sticky" ? list.parentElement : null;
+      const section = document.getElementById("work");
+      if (sticky && section) {
+        const sr = sticky.getBoundingClientRect(), secr = section.getBoundingClientRect();
+        s.pin = { secTop: secr.top + window.scrollY, span: Math.max(0, secr.height - sr.height), rel: r.top - sr.top };
+      } else s.pin = null;
     };
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(list);
+    const unsubPin = useFlight.subscribe((st, prev) => {
+      if (st.workGL !== prev.workGL) requestAnimationFrame(() => requestAnimationFrame(measure));
+    });
     ro.observe(document.body);
 
     (async () => {
       await document.fonts.ready;
       s.family = getComputedStyle(document.body).fontFamily;
-      const fronts = await Promise.all(PROJECTS.map((p) => drawFront(p, s.family, textureScale)));
+      await document.fonts.load(`500 13px ${getComputedStyle(document.documentElement).getPropertyValue("--font-mono")}`).catch(() => null);
+      const fronts = await Promise.all(PROJECTS.map((p, i) => drawFront(p, s.family, textureScale, i, PROJECTS.length)));
       if (!alive) return;
       fronts.forEach((c, i) => {
         const t = new CanvasTexture(c);
@@ -118,7 +134,7 @@ export function Carousel({ textureScale }: { textureScale: number }) {
         cards[i].mat.uniforms.uFront.value = t;
       });
       measure();
-      s.rot = useFlight.getState().workIndex;
+      s.rot = useFlight.getState().workScroll;
       s.ready = true;
       workBridge.active = true;
       useFlight.setState({ workGL: true });
@@ -170,15 +186,19 @@ export function Carousel({ textureScale }: { textureScale: number }) {
         const a = d.samples[0], b = d.samples[d.samples.length - 1];
         const v = b.t > a.t ? -((b.x - a.x) / (b.t - a.t)) * 1000 / s.pxPerCard : 0;
         s.vel = MathUtils.clamp(v, -14, 14);
-        const snap = Math.round(s.rot + s.vel * 0.26);
-        useFlight.setState({ workIndex: wrap(snap, N) });
+        const snap = Math.max(0, Math.min(N - 1, Math.round(s.rot + s.vel * 0.26)));
+        s.hold = snap;
+        goToWork(snap);
         return;
       }
       // A tap or click: the front card opens; a side card comes to the front.
       const i = pick(e.clientX, e.clientY);
       if (i < 0) return;
       if (i === front()) s.links[i]?.click();
-      else useFlight.setState({ workIndex: i });
+      else {
+        s.hold = i;
+        goToWork(i);
+      }
     };
     const onCancel = () => (s.drag = null);
     const onLeave = () => {
@@ -196,7 +216,11 @@ export function Carousel({ textureScale }: { textureScale: number }) {
       s.vel = 0;
       s.wheelUntil = performance.now() + 160;
       window.clearTimeout(wheelTimer);
-      wheelTimer = window.setTimeout(() => useFlight.setState({ workIndex: wrap(Math.round(s.rot), N) }), 160);
+      wheelTimer = window.setTimeout(() => {
+        const snap = Math.max(0, Math.min(N - 1, Math.round(s.rot)));
+        s.hold = snap;
+        goToWork(snap);
+      }, 160);
     };
 
     list.addEventListener("pointerdown", onDown);
@@ -210,6 +234,7 @@ export function Carousel({ textureScale }: { textureScale: number }) {
     return () => {
       alive = false;
       ro.disconnect();
+      unsubPin();
       window.clearTimeout(wheelTimer);
       list.removeEventListener("pointerdown", onDown);
       list.removeEventListener("pointermove", onMove);
@@ -302,7 +327,10 @@ export function Carousel({ textureScale }: { textureScale: number }) {
     const f = useFlight.getState();
 
     // Layout from the DOM list's box (cached; scroll offset from the store, so no forced layout).
-    const top = s.geo.top - f.scrollY;
+    // Viewport top of the list: from the cached page position, or, when pinned, from where the sticky box is.
+    const top = s.pin
+      ? s.pin.secTop + Math.min(Math.max(f.scrollY - s.pin.secTop, 0), s.pin.span) + s.pin.rel - f.scrollY
+      : s.geo.top - f.scrollY;
     const onScreen = top + s.geo.h > -200 && top < view.height + 200 && s.geo.w > 0;
     g.visible = onScreen;
 
@@ -310,8 +338,9 @@ export function Carousel({ textureScale }: { textureScale: number }) {
     const dragging = !!s.drag?.live;
     const wheeling = performance.now() < s.wheelUntil;
     if (!dragging && !wheeling) {
-      const base = Math.round(s.rot);
-      const target = base + (wrap(f.workIndex - base + N / 2, N) - N / 2);
+      // The pinned scroll is the angle; a hold keeps the card you dragged/clicked to until scroll arrives.
+      if (s.hold !== null && Math.abs(f.workScroll - s.hold) < 0.05) s.hold = null;
+      const target = s.hold ?? f.workScroll;
       const acc = K_ROT * (target - s.rot) - C_ROT * s.vel;
       s.vel += acc * dt;
       s.rot += s.vel * dt;
@@ -325,7 +354,7 @@ export function Carousel({ textureScale }: { textureScale: number }) {
 
     if (onScreen) {
       // Front card size in px: as tall as the list's box allows, at the DOM card's proportions.
-      const hPx = Math.min(s.geo.h - 36, CARD_H * 1.06);
+      const hPx = Math.max(120, s.geo.h * 0.74);
       const wPx = (hPx * CARD_W) / CARD_H;
       const ppw = (2 * DEPTH * Math.tan(MathUtils.degToRad(camera.fov / 2))) / view.height; // world per px
       const w = wPx * ppw, h = hPx * ppw;
@@ -367,7 +396,11 @@ export function Carousel({ textureScale }: { textureScale: number }) {
         u.uBend.value = bend;
         u.uCA.value = ca;
         // Front half of the turntable only; the open card is out on the screen as a case study.
-        u.uAlpha.value = workBridge.hidden === i ? 0 : MathUtils.smoothstep(Math.cos(a), -0.2, 0.45);
+        // Never behind the readout's text: a card whose left edge crosses into the column left of the
+        // turntable's box fades out (screen px), so the ring seems to come out from behind the words.
+        const leftPx = cxPx + (Math.sin(a) * r) / ppw - wPx / 2;
+        const intrude = MathUtils.smoothstep(s.geo.left - leftPx, -wPx * 0.04, wPx * 0.1);
+        u.uAlpha.value = workBridge.hidden === i ? 0 : MathUtils.smoothstep(Math.cos(a), -0.2, 0.45) * (1 - intrude);
         u.uFocus.value = MathUtils.damp(u.uFocus.value, workBridge.focused === i && workBridge.hidden !== i ? 1 : 0, 14, dt);
         m.visible = u.uAlpha.value > 0.003;
         m.renderOrder = 2 + Math.round(Math.cos(a) * 10); // back to front

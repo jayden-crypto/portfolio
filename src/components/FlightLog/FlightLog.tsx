@@ -8,6 +8,10 @@ export function FlightLog() {
     <Section id="flight-log" labelledBy="flight-log-title">
       <div className={`section__inner ${s.layout}`}>
         <div className={`panel ${s.intro}`}>
+          <p className="mono eyebrow" aria-hidden="true">
+            <span>(WP3)</span>
+            <span>3,000 m</span>
+          </p>
           <h2 id="flight-log-title" tabIndex={-1}>
             Flight log
           </h2>

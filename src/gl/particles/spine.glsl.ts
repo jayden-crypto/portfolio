@@ -96,12 +96,15 @@ export const positionShader = /* glsl */ `
 
 export const renderVertex = /* glsl */ `
   uniform sampler2D uPositions;
+  uniform sampler2D uColors; // per-particle colour sampled from the project images
   uniform float uSize;
   uniform float uPixelRatio;
   attribute vec2 aRef;
   varying float vAlpha;
+  varying vec3 vColor;
   void main() {
     vec4 p = texture2D(uPositions, aRef);
+    vColor = texture2D(uColors, aRef).rgb;
     vec4 mv = modelViewMatrix * vec4(p.xyz, 1.0);
     gl_Position = projectionMatrix * mv;
     float dist = max(-mv.z, 0.01);
@@ -118,12 +121,14 @@ export const renderVertex = /* glsl */ `
 export const renderFragment = /* glsl */ `
   uniform vec3 uColorInk;
   uniform vec3 uColorPaper;
+  uniform float uColorMix; // 0 = all base colour, 1 = every particle wears its project colour
   uniform float uAway;
   uniform float uIntensity;
   uniform vec4 uZones[16];
   uniform int uZoneCount;
   uniform float uFeather;
   varying float vAlpha;
+  varying vec3 vColor;
   void main() {
     vec2 c = gl_PointCoord - 0.5;
     float r2 = dot(c, c);
@@ -138,7 +143,7 @@ export const renderFragment = /* glsl */ `
     float dark = clamp(-uAway, 0.0, 1.0);
     float a = vAlpha * (1.0 - r2 * 4.0) * uIntensity * (1.0 - zone * dark);
     if (a < 0.002) discard;
-    gl_FragColor = vec4(mix(uColorInk, uColorPaper, dark), a);
+    gl_FragColor = vec4(mix(mix(uColorInk, uColorPaper, dark), vColor, uColorMix), a);
     #include <colorspace_fragment>
   }
 `;

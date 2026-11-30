@@ -1,8 +1,8 @@
 # Handoff: Altitude portfolio (verify state with `git log --oneline -5` and `git status`)
-- Phases 0–8 shipped (Phase 8: Lighthouse desktop 99 / mobile ~80 on the WebGL path, a11y 100; reduced motion; WebKit verified). Next: Phase 9 stretch (FPV mode, sound); palette already exists.
-- Perf (verify with `npm run build && npm run fps` and `npm run lighthouse`): hangar p95 ~3 ms, jump ~1.6 ms, flight ~2.2 ms; LCP 0.7 s desktop.
+- Phases 0–9 shipped. Phase 9 is the night-flight redesign the user approved: near-black sky, ember accent, condensed name with letter lift-off, serif and mono roles, pinned scroll-driven Work, HUD. It overrides the brief's palette and its mono ban. Next: stretch goals (FPV mode, sound).
+- Perf (verify with `npm run build && npm run fps` and `npm run lighthouse`): full flight p95 1.8 ms, Android proxy 3.5 ms; Lighthouse desktop 99, mobile 80, CLS 0.001.
 - Watch: #shell must keep `color: var(--text)` (body sits above it); the e2e test "live theme color" guards this.
-- Open: Firefox untested (Playwright Firefox won't launch on this macOS); ask the user to check by hand. Initial JS 197.2 KB of 200 KB.
+- Open: Firefox untested (Playwright Firefox won't launch on this macOS); ask the user to check by hand. Initial JS 198.5 KB of 200 KB, so new client code must be lazy. NEXT_PUBLIC_SITE_URL isn't set on Vercel yet, so OG and sitemap still point at localhost.
 - Decided: WebGL2 + GLSL, not WebGPU (pmndrs postprocessing is WebGL-only). CSS Modules, no Tailwind.
 - Fixed: R3F `advance()` takes seconds; it was given ms until Phase 5 (all sims ran at the dt clamp). Re-tune anything against real-speed screenshots.
 - Decided: fps is measured as frame cost (`?probe` + gl.finish, now split GL/style/layout), because headless has no vsync.

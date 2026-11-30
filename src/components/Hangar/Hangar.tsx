@@ -13,6 +13,10 @@ export function Hangar() {
     <Section id="hangar" labelledBy="hangar-title">
       <div className={`section__inner ${s.layout}`}>
         <div className={`panel ${s.head}`}>
+          <p className="mono eyebrow" aria-hidden="true">
+            <span>(WP5)</span>
+            <span>20,000 m</span>
+          </p>
           <h2 id="hangar-title" tabIndex={-1}>
             Hangar
           </h2>

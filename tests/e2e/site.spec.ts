@@ -43,6 +43,8 @@ test("case study opens from a card, is routed, and closes with Esc and Back", as
   await expect(page).toHaveURL(/\/work\/ghostwatch$/);
   const dialog = page.getByRole("dialog", { name: "Ghostwatch" });
   await expect(dialog).toBeVisible();
+  // Let the open animation (clip-path + text fade-in) finish: mid-fade text would read as low contrast.
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"));
   const r = await new AxeBuilder({ page }).include('[role="dialog"]').analyze();
   expect(r.violations.map((v) => v.id)).toEqual([]);
   await page.keyboard.press("Escape");
@@ -100,10 +102,10 @@ test("flight mode: text takes the live theme color at altitude (paper on the hig
   await expect(page.locator("html")).toHaveClass(/flying/);
   await page.evaluate(() => window.scrollTo(0, document.getElementById("hangar")!.offsetTop));
   // Wait until the scroll engine has flipped the shell's --text to paper.
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.getElementById("shell")!).getPropertyValue("--text").trim().toUpperCase())).toBe("#F5F1EA");
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.getElementById("shell")!).getPropertyValue("--text").trim().toUpperCase())).toBe("#F2EEE6");
   // A heading with no color of its own must follow it (it inherits from #shell, not from body).
   const color = await page.locator("#hangar-title").evaluate((el) => getComputedStyle(el).color);
-  expect(color).toBe("rgb(245, 241, 234)");
+  expect(color).toBe("rgb(242, 238, 230)");
 });
 
 test("Work carousel in WebGL mode: keyboard rotates, Enter opens, Esc folds it home and returns focus", async ({ page }, info) => {
@@ -119,14 +121,17 @@ test("Work carousel in WebGL mode: keyboard rotates, Enter opens, Esc folds it h
   const first = page.locator("#work-cards a").first();
   await first.focus();
   await page.keyboard.press("ArrowRight");
-  await expect(counter).toHaveText("2 of 8");
+  await expect(counter).toContainText("02");
   await expect(page.locator("#work-cards a", { hasText: "Ghostwatch" })).toBeFocused();
-  // Wraps around: the cylinder has no ends.
+  // Scroll drives the turntable, so it has ends: Left from the first card stays on it; End goes to the last.
   await page.keyboard.press("ArrowLeft");
   await page.keyboard.press("ArrowLeft");
-  await expect(counter).toHaveText("8 of 8");
+  await expect(counter).toContainText("01");
+  await page.keyboard.press("End");
+  await expect(counter).toContainText("08");
+  await page.keyboard.press("Home");
   await page.keyboard.press("ArrowRight");
-  await page.keyboard.press("ArrowRight");
+  await expect(counter).toContainText("02");
 
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/work\/ghostwatch$/);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AA, themeAt, skyAt } from "@/lib/altitude";
+import { AA, GLOW_CEILING, PALETTE, themeAt, skyAt } from "@/lib/altitude";
 import { contrast, hexToRgb, rgbToHex } from "@/lib/color";
 import { MAX_ALTITUDE, WAYPOINTS, altitudeAt, formatAltitude } from "@/lib/waypoints";
 
@@ -8,8 +8,8 @@ const altitudes = Array.from({ length: 1001 }, (_, i) => MAX_ALTITUDE * (i / 100
 
 describe("altitude color system", () => {
   it("hits the palette stops exactly", () => {
-    expect(rgbToHex(skyAt(0))).toBe("#F3A35C");
-    expect(rgbToHex(skyAt(9000))).toBe("#5E8BD6");
+    expect(rgbToHex(skyAt(0))).toBe("#1C100B");
+    expect(rgbToHex(skyAt(9000))).toBe("#0C1029");
     expect(rgbToHex(skyAt(100000))).toBe("#000000");
   });
 
@@ -38,6 +38,19 @@ describe("altitude color system", () => {
       for (const bg of [t.sky, t.skyTop, t.skyBottom])
         expect(contrast(hexToRgb(t.text), hexToRgb(bg)), `ring @ ${a.toFixed(0)} m`).toBeGreaterThanOrEqual(3);
     }
+  });
+
+  it("text and muted text stay AA over the horizon glow at its brightest", () => {
+    for (const a of altitudes) {
+      const t = themeAt(a);
+      expect(contrast(hexToRgb(t.text), hexToRgb(GLOW_CEILING)), `glow text @ ${a.toFixed(0)} m`).toBeGreaterThanOrEqual(AA);
+      expect(contrast(hexToRgb(t.textMuted), hexToRgb(GLOW_CEILING)), `glow muted @ ${a.toFixed(0)} m`).toBeGreaterThanOrEqual(AA);
+    }
+  });
+
+  it("the accent is AA as large text on every sky, and ink on the accent is AA", () => {
+    for (const a of altitudes) expect(contrast(hexToRgb(PALETTE.accent), hexToRgb(themeAt(a).sky))).toBeGreaterThanOrEqual(3);
+    expect(contrast(hexToRgb(PALETTE.ink), hexToRgb(PALETTE.accent))).toBeGreaterThanOrEqual(AA);
   });
 
   it("GL content may only move away from the text color", () => {

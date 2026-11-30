@@ -14,6 +14,28 @@ const bricolage = localFont({
   fallback: ["ui-sans-serif", "system-ui", "Helvetica Neue", "Arial"],
 });
 
+/** One italic serif for single accent words ("quietly"). */
+const serif = localFont({
+  src: "../fonts/instrument-serif-italic.woff2",
+  variable: "--font-serif",
+  weight: "400",
+  style: "italic",
+  display: "swap",
+  fallback: ["Georgia", "serif"],
+});
+
+/** Instrument labels: altitude, coordinates, counters, metadata. Never for prose. */
+const mono = localFont({
+  src: [
+    { path: "../fonts/geist-mono-400.woff2", weight: "400", style: "normal" },
+    { path: "../fonts/geist-mono-500.woff2", weight: "500", style: "normal" },
+  ],
+  variable: "--font-mono",
+  display: "swap",
+  preload: false,
+  fallback: ["ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
   title: { default: `${SITE.name} — flight software and fuzzing`, template: `%s — ${SITE.name}` },
@@ -57,7 +79,7 @@ const personLd = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={bricolage.variable} suppressHydrationWarning>
+    <html lang="en" className={`${bricolage.variable} ${serif.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: MODE_SCRIPT }} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personLd) }} />

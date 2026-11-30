@@ -60,7 +60,10 @@
   translate: 0 -50%;
   height: min(62vh, 540px);
   width: 128px;
-  font-size: 0.8125rem;
+  font-family: var(--f-mono);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
   color: var(--text);
 }
@@ -125,7 +128,7 @@
 .ladder li:first-child a { translate: 0 50%; }
 .ladder a:hover { color: var(--text); translate: -3px -50%; }
 .ladder li:first-child a:hover { translate: -3px 50%; }
-.label { grid-area: label; font-weight: 560; }
+.label { grid-area: label; font-weight: 500; }
 .alt { grid-area: alt; }
 .bug {
   grid-area: bug;

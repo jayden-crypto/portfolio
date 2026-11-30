@@ -4,11 +4,11 @@
   z-index: 50;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--paper);
-  color: var(--ink);
-  --text: var(--ink);
-  --text-2: #5a4e42;
-  --plate: var(--paper);
+  background: #0b0908;
+  color: var(--paper);
+  --text: var(--paper);
+  --text-2: #c7c0ba;
+  --plate: #0b0908;
   animation: in 220ms var(--ease-out) both;
 }
 @keyframes in { from { opacity: 0; } }
@@ -23,13 +23,13 @@
   display: flex;
   justify-content: flex-end;
   padding: var(--s-4) var(--gutter);
-  background: linear-gradient(var(--paper) 60%, transparent);
+  background: linear-gradient(#0b0908 60%, transparent);
 }
 
 .article { max-width: 1040px; margin: 0 auto; padding: 0 var(--gutter) var(--s-9); }
-.header { padding: var(--s-6) 0 var(--s-7); border-bottom: 1.5px solid var(--ink); }
-.meta { font-weight: 600; color: var(--text-2); margin-bottom: var(--s-3); }
-.title { font-size: var(--t-h1); margin-bottom: var(--s-5); }
+.header { padding: var(--s-6) 0 var(--s-7); border-bottom: 1px solid var(--line); }
+.meta { font-family: var(--f-mono); font-size: 0.75rem; text-transform: uppercase; color: var(--accent); margin-bottom: var(--s-3); }
+.title { font-size: clamp(3rem, 7vw, 6.5rem); margin-bottom: var(--s-5); }
 .lead { font-size: var(--t-lead); line-height: 1.45; max-width: 52ch; }
 
 .facts {
@@ -50,7 +50,7 @@
   width: 100%;
   height: auto;
   border-radius: 6px;
-  box-shadow: 0 0 0 1px #e2dbcf;
+  box-shadow: 0 0 0 1px var(--line);
 }
 .figure figcaption { margin-top: var(--s-3); color: var(--text-2); font-size: var(--t-small); }
 

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PROJECTS } from "@/content/projects";
 import { useFlight } from "@/lib/store";
-import { type Rect, workBridge, wrap } from "@/lib/workBridge";
+import { goToWork, refreshWork } from "@/lib/scroll";
+import { type Rect, workBridge } from "@/lib/workBridge";
 import { CaseStudy } from "./CaseStudy";
 import { Plate } from "./Plate";
 import s from "./Work.module.css";
@@ -34,6 +35,14 @@ export function Work({ initialSlug = null }: { initialSlug?: string | null }) {
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- portal target only exists after mount
   useEffect(() => setMounted(true), []);
+
+  // While the WebGL turntable is up, pin the section: it grows tall and its content sticks, so scrolling
+  // turns the turntable (src/lib/scroll.ts maps the scroll position to the angle).
+  useEffect(() => {
+    const section = document.getElementById("work");
+    section?.toggleAttribute("data-pin", gl);
+    refreshWork();
+  }, [gl]);
 
   useEffect(() => {
     useFlight.setState({ openSlug: open });
@@ -114,12 +123,12 @@ export function Work({ initialSlug = null }: { initialSlug?: string | null }) {
 
   const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /** Bring card i into view: rotate the cylinder (GL), or scroll the list. */
+  /** Bring card i into view: turn the turntable (GL: by scrolling the pinned section), or scroll the list. */
   const show = useCallback(
     (i: number) => {
-      const next = gl ? wrap(i, N) : Math.max(0, Math.min(N - 1, i));
-      useFlight.setState({ workIndex: next });
+      const next = gl ? goToWork(i) : Math.max(0, Math.min(N - 1, i));
       if (!gl) {
+        useFlight.setState({ workIndex: next });
         const card = listRef.current?.children[next] as HTMLElement | undefined;
         card?.scrollIntoView({ behavior: reduce() ? "auto" : "smooth", inline: "start", block: "nearest" });
       }
@@ -155,22 +164,31 @@ export function Work({ initialSlug = null }: { initialSlug?: string | null }) {
 
   return (
     <>
-      <div className={`panel ${s.head}`}>
-        <h2 id="work-title" tabIndex={-1}>
-          Work
-        </h2>
-        <div className={s.controls}>
-          <button type="button" className="btn btn--ghost" onClick={() => show(index - 1)} disabled={!gl && index === 0}>
-            Previous
-          </button>
-          <p className={s.count} aria-live="polite">
-            {index + 1} of {N}
+      <div className={gl ? s.pinned : undefined} data-sticky-pin={gl || undefined}>
+      {gl ? (
+        <Readout index={index} onOpen={(slug) => openSlug(slug)} onStep={(d) => show(index + d)} />
+      ) : (
+        <div className={`panel ${s.head}`}>
+          <p className="mono eyebrow" aria-hidden="true">
+            <span>(WP4)</span>
+            <span>9,000 m</span>
           </p>
-          <button type="button" className="btn btn--ghost" onClick={() => show(index + 1)} disabled={!gl && index === N - 1}>
-            Next
-          </button>
+          <h2 id="work-title" tabIndex={-1}>
+            Work
+          </h2>
+          <div className={s.controls}>
+            <button type="button" className="btn btn--ghost" onClick={() => show(index - 1)} disabled={index === 0}>
+              Previous
+            </button>
+            <p className={s.count} aria-live="polite">
+              {index + 1} of {N}
+            </p>
+            <button type="button" className="btn btn--ghost" onClick={() => show(index + 1)} disabled={index === N - 1}>
+              Next
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       <ol
         ref={listRef}
@@ -214,6 +232,7 @@ export function Work({ initialSlug = null }: { initialSlug?: string | null }) {
           </li>
         ))}
       </ol>
+      </div>
 
       {mounted && project
         ? createPortal(
@@ -230,5 +249,49 @@ export function Work({ initialSlug = null }: { initialSlug?: string | null }) {
           )
         : null}
     </>
+  );
+}
+
+/**
+ * GL mode: the turntable carries the images; this readout carries the words. It swaps to whichever card is at
+ * the front (Theo-Nolan-style sync), so the cards can be all image.
+ */
+function Readout({ index, onOpen, onStep }: { index: number; onOpen: (slug: string) => void; onStep: (d: -1 | 1) => void }) {
+  const p = PROJECTS[index];
+  return (
+    <div className={`panel ${s.readout}`}>
+      <p className="mono eyebrow" aria-hidden="true">
+        <span>(WP4)</span>
+        <span>9,000 m</span>
+      </p>
+      <h2 id="work-title" tabIndex={-1}>
+        Work
+      </h2>
+      <div className={s.now} aria-live="polite">
+        <p className={`mono ${s.nowIndex}`}>
+          <span className={s.nowNum}>{String(index + 1).padStart(2, "0")}</span> / {String(N).padStart(2, "0")}
+          {p.kind ? <span className={s.nowKind}>{p.kind}</span> : null}
+        </p>
+        <h3 className={s.nowName} key={p.slug}>
+          {p.name}
+        </h3>
+        <p className={s.nowLine}>{p.card}</p>
+        <p className={`mono ${s.nowStack}`}>{p.stack.slice(0, 5).join("  /  ")}</p>
+      </div>
+      <div className={s.nowActions}>
+        <button type="button" className="btn" onClick={() => onOpen(p.slug)}>
+          Read the case study
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={() => onStep(-1)} disabled={index === 0} aria-label="Previous project">
+          Previous
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={() => onStep(1)} disabled={index === N - 1} aria-label="Next project">
+          Next
+        </button>
+      </div>
+      <p className={`mono ${s.hint}`} aria-hidden="true">
+        Scroll to turn, drag, or use arrow keys
+      </p>
+    </div>
   );
 }

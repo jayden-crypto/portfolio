@@ -11,6 +11,7 @@ import { Spine } from "./particles/Spine";
 import { Carousel } from "./work/Carousel";
 import { makeHyperPost } from "./hyperspace/post";
 import { Streaks } from "./hyperspace/Streaks";
+import { Hud } from "./hud/Hud";
 import { HeroLayer } from "./hero/HeroLayer";
 import { FlightCamera } from "./flight/FlightCamera";
 import { TIERS, type StageTier } from "./quality";
@@ -56,6 +57,7 @@ export default function Stage({ tier }: { tier: StageTier }) {
         <Carousel textureScale={q.cardTexture} />
         <HangarMount />
         <Streaks count={q.streaks} />
+        <Hud particles={q.particles * q.particles} />
         <HeroLayer fluid={q.fluid} />
       </Canvas>
     </div>
@@ -169,8 +171,9 @@ function SkySync() {
     const a = away.current;
     if (a >= 0) sky.cloud.value.set(t.skyBottom).lerp(WARM_WHITE, 0.78 * a);
     else sky.cloud.value.set(t.skyBottom).multiplyScalar(1 - 0.5 * -a);
-    sky.sun.value = Math.max(0, a) * (1 - MathUtils.smoothstep(alt, 0, 9000));
-    sky.stars.value = MathUtils.smoothstep(alt, 22000, 60000);
+    // Dusk glow fades out over the first 6 km; stars are out from the ground (it's night) and fill in as we climb.
+    sky.sun.value = 1 - MathUtils.smoothstep(alt, 0, 6000);
+    sky.stars.value = 0.35 + 0.65 * MathUtils.smoothstep(alt, 3000, 45000);
     sky.time.value = state.clock.elapsedTime;
     state.gl.setClearColor(sky.bottom.value);
   });

@@ -4,7 +4,7 @@ A single-page portfolio where scrolling is a climb from golden hour to space. On
 
 - **Spec:** `PORTFOLIO_BRIEF.md`. Local only and gitignored. It is the source of truth for content and the quality bar.
 - **Plan:** `PLAN.md`. Tokens, wireframes, scene graph, scroll flow, particle plan, TODO list.
-- **Status:** Phase 8 done (Lighthouse desktop 99 / mobile ~80 on the WebGL path, a11y 100; reduced motion; WebKit verified; Firefox blocked locally). Next: Phase 9 (stretch: FPV mode, sound, command palette already done). Update this line at the end of each phase.
+- **Status:** Phase 9 done: the night-flight redesign, approved by the user (Lighthouse desktop 99, mobile 80, a11y 100). Next: stretch goals (FPV mode, sound) and the TODOs in PLAN.md §15. Update this line at the end of each phase.
 - `AGENTS.md` is written by `next dev`. It says to read `node_modules/next/dist/docs/` before using Next APIs; do that, because this Next version differs from older ones.
 
 ## Stack
@@ -84,7 +84,10 @@ node scripts/serve.mjs 4192 --prod     # serve out/ like Vercel (gzip, immutable
 
 ## Visual rules
 
-- Altitude drives color (OKLCH interpolation). Nav-light red `#FF3B30` and green `#30D158` are tiny state indicators only. Space is true `#000000`.
+- **Night flight (Phase 9, approved by the user; overrides the brief's golden-hour palette):** a near-black sky by altitude (`src/lib/altitude.ts`), paper text everywhere, one ember accent `#FF5A1F`. The sky's glow is clamped to `GLOW_CEILING` in the shader, and tests check text against it. Nav-light red `#FF3B30` and green `#30D158` are tiny state indicators only. Space is true `#000000`.
+- **Type roles:** Bricolage condensed uppercase for the name and h2s; `.serif` (Instrument Serif italic, accent) for one word at most per heading; `.mono` (Geist Mono) only for instrument labels: waypoint eyebrows, indexes, the altimeter, the HUD. Mono labels are now allowed, as an exception to the content rules below.
+- **Work pin:** with GL up, `#work[data-pin]` is tall and the turntable angle comes from scroll (`src/lib/scroll.ts`). Every control goes through `goToWork(i)`; never set `workIndex` directly in GL mode. Sticky containers carry `data-sticky-pin` so text zones resolve their position.
+- **HUD** (`src/gl/hud/`): a 2D overlay canvas; it must skip text zones (`zonesCSS`).
 - **AA contrast at every altitude**, enforced by `tests/altitude.contrast.test.ts`. Never weaken that test to make a palette change pass.
 - Spend boldness in one place: the flight and particle spine. Layout and type stay calm and aligned. Content docks; it doesn't fade-and-slide-up.
 - All motion has a reduced-motion path (crossfades ≤ 150 ms). Visible focus states everywhere.

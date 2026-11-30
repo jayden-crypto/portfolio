@@ -2,62 +2,101 @@
   min-height: 100svh;
   display: grid;
   align-items: end;
-  padding-top: calc(var(--s-9) + var(--s-4));
-  padding-bottom: var(--s-8);
+  padding-top: calc(var(--s-8) + var(--s-2));
+  padding-bottom: var(--s-7);
   overflow: clip;
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-  gap: var(--s-7);
-  align-items: end;
-  max-width: 1440px;
+.frame {
   width: 100%;
+  max-width: 1480px;
   margin-inline: auto;
+  container-type: inline-size;
+  /* Name size: KARANVEER fills the width (its advance is ~4.18 em at this cut), capped so the name, the
+     headline and the three links still fit above the fold on a 900 px screen. */
+  --nfs: min(calc(100cqw / 4.18), calc((100svh - 470px) / 1.62), 17rem);
 }
 
-.copy { position: relative; z-index: 1; }
+.meta {
+  display: flex;
+  gap: var(--s-6);
+  align-items: center;
+  padding-bottom: var(--s-4);
+  border-bottom: 1px solid var(--line);
+  margin-bottom: var(--s-5);
+}
+.status { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--text); }
+.live { width: 6px; height: 6px; border-radius: 50%; background: var(--nav-green); box-shadow: 0 0 8px var(--nav-green); }
+.metaPlace { margin-left: auto; }
 
+/* ── The name ── */
 .name {
-  font-size: clamp(4rem, 10.5vw, 11.5rem);
-  line-height: 0.86;
-  font-weight: 720;
-  letter-spacing: -0.035em;
-  /* Throttle: the name compresses as scroll velocity rises and springs back at rest. */
-  font-stretch: calc(100% - var(--throttle) * 25%);
-  margin-left: -0.04em;
-  margin-bottom: var(--s-6);
+  font-size: var(--nfs);
+  line-height: 0.84;
+  font-weight: 800;
+  font-stretch: 75%;
+  text-transform: uppercase;
+  letter-spacing: -0.012em;
+  margin-left: -0.035em;
+  /* Throttle: the name leans into the climb with scroll speed (transform only: no relayout). */
+  transform: skewX(calc(var(--throttle) * -9deg));
+  transform-origin: 0 100%;
 }
-.name span { display: block; }
+.line1, .line2 { display: block; white-space: nowrap; }
+.word { display: inline-block; }
+/* Lift-off: as the visitor starts scrolling, the letters leave one by one (staggered by --i), rising
+   and tipping like a pad of drones taking off; scrolling back lands them. --lift is 0 → 1 over the
+   first screen, written on the name by the scroll engine. */
+.letter {
+  display: inline-block;
+  --t: clamp(0, calc(var(--lift, 0) * 1.9 - var(--i) * 0.07), 1);
+  transform: translateY(calc(var(--t) * -1 * var(--nfs) * 1.4)) rotate(calc(var(--t) * (var(--i) * 7deg - 45deg)));
+  opacity: calc(1 - var(--t) * 0.85);
+  will-change: transform;
+}
+
+/* ── Below the name: copy on the left, the portrait rising beside SINGH on the right ── */
+.lower {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 31%);
+  gap: var(--s-6);
+  align-items: end;
+}
+.visual {
+  position: relative;
+  /* Rise into the empty space to the right of SINGH. */
+  margin-top: calc(var(--nfs) * -0.84 - var(--s-2));
+}
+.copy { padding-top: var(--s-5); }
 
 .headline {
-  font-size: var(--t-h2);
-  font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-  max-width: 22ch;
+  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  font-weight: 560;
+  line-height: 1.08;
+  letter-spacing: -0.015em;
+  max-width: 24ch;
   text-wrap: balance;
-  margin-bottom: var(--s-4);
+  margin-bottom: var(--s-3);
 }
+.headline :global(.serif) { font-size: 1.12em; }
 
 .support {
-  font-size: var(--t-lead);
-  line-height: 1.45;
+  font-size: 1.0625rem;
+  line-height: 1.5;
   color: var(--text-2);
-  max-width: 54ch;
-  margin-bottom: var(--s-6);
+  max-width: 58ch;
+  margin-bottom: var(--s-5);
 }
 
 .links { display: flex; flex-wrap: wrap; gap: var(--s-3); }
 
-.visual { position: relative; justify-self: end; width: 100%; }
+/* Right-aligned so the drone hovers in the gap past the end of KARANVEER, not over it. */
 .droneAnchor {
   position: absolute;
-  left: 18%;
-  width: 64%;
-  bottom: calc(100% + 18px);
-  height: 120px;
+  left: 42%;
+  width: 58%;
+  bottom: calc(100% + 10px);
+  height: 110px;
   pointer-events: none;
 }
 
@@ -65,41 +104,46 @@
   position: relative;
   aspect-ratio: 4 / 5;
   width: 100%;
-  max-height: 72svh;
-  justify-self: end;
+  max-height: calc(var(--nfs) * 0.84 + 330px);
   border-radius: var(--radius-card);
   overflow: hidden;
-  background: color-mix(in oklab, var(--text) 12%, var(--sky));
+  background: #120c0a;
+  box-shadow: 0 0 0 1px var(--line);
 }
 /* Once WebGL draws the portrait (with the sensor view underneath), the DOM image steps aside. It stays in
    the document for the LCP, its alt text and the no-WebGL fallback. */
 .portrait[data-gl] { background: transparent; touch-action: pan-y; cursor: crosshair; }
 .portrait[data-gl] img { opacity: 0; }
 .portrait picture { display: contents; }
-
-.portrait img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 50% 30%;
-  /* Warm the placeholder into golden hour until the WebGL sensor layer takes over. */
-  filter: saturate(0.92) contrast(1.02);
+.portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: space-between;
+  padding: var(--s-3) var(--s-4);
+  color: var(--paper);
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.9) 70%);
+  padding-top: var(--s-6);
+  pointer-events: none;
 }
 
 .ground {
   position: absolute;
   inset: auto 0 0 0;
   height: 1px;
-  background: color-mix(in oklab, var(--text) 35%, transparent);
+  background: var(--line);
 }
 
 @media (max-width: 860px) {
-  .hero { align-items: start; padding-top: var(--s-9); }
-  .grid { grid-template-columns: 1fr; gap: var(--s-6); }
-  .name { margin-bottom: var(--s-5); }
-  .visual { order: 2; margin-top: 140px; }
-  .droneAnchor { left: 22%; width: 56%; height: 110px; }
-  .portrait { aspect-ratio: 4 / 4.4; justify-self: stretch; }
+  .hero { align-items: start; padding-top: calc(var(--s-8) + var(--s-2)); }
+  .frame { --nfs: calc(100cqw / 4.18); }
+  /* Fixed two rows, so the fallback font can't wrap it to three before Geist Mono lands (that was CLS 0.1). */
+  .meta { display: grid; grid-template-columns: 1fr auto; gap: var(--s-2) var(--s-4); white-space: nowrap; }
+  .status { grid-column: 1 / -1; grid-row: 2; }
+  .lower { grid-template-columns: 1fr; }
+  .visual { margin-top: 150px; order: 2; }
+  .portrait { aspect-ratio: 4 / 4.4; max-height: none; }
   .links { flex-direction: column; align-items: stretch; }
   .links :global(.btn) { width: 100%; justify-content: center; }
 }

@@ -26,18 +26,18 @@
 }
 .item { scroll-snap-align: start; display: flex; }
 
-/* Cards are physical objects: paper stock with a visible edge, always ink-on-paper (AA at any altitude). */
+/* Cards are physical objects: dark stock with a visible edge, paper text (AA at any altitude). */
 .card {
   position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
-  background: var(--paper);
-  color: var(--ink);
+  background: #141010;
+  color: var(--paper);
   border-radius: var(--radius-card);
   box-shadow:
-    0 1px 0 0 #d9d2c6,
-    0 2px 0 0 #cfc7b9,
+    0 0 0 1px #2a2420,
+    0 2px 0 0 #2a2420,
     0 3px 0 0 #c4bba9;
   transition: transform 520ms var(--spring-snappy);
 }
@@ -79,12 +79,12 @@
 }
 
 .body { padding: var(--s-4) var(--s-5) var(--s-5); display: grid; gap: var(--s-2); }
-.kind { font-size: var(--t-small); font-weight: 600; color: #6a5a48; }
-.title { font-size: 1.375rem; line-height: 1.15; }
+.kind { font-family: var(--f-mono); font-size: 0.75rem; text-transform: uppercase; color: var(--accent); }
+.title { font-size: 1.6rem; line-height: 1; font-weight: 780; font-stretch: 75%; text-transform: uppercase; }
 .stretched { text-decoration: none; }
 .stretched::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .stretched:focus-visible { outline: none; }
-.line { color: #4a4036; font-size: 0.9875rem; line-height: 1.5; }
+.line { color: #c7c0ba; font-size: 0.9875rem; line-height: 1.5; }
 
 /* GL mode: the WebGL cylinder draws the cards. The list keeps its box (it's the cylinder's stage and
    takes the drag) and its links (keyboard + screen readers), but paints nothing. */
@@ -99,3 +99,46 @@
 .list[data-gl]:active { cursor: grabbing; }
 .list[data-gl] .item { opacity: 0; pointer-events: none; }
 .list[data-gl] .card:has(.stretched:focus-visible) { outline: none; }
+
+/* ── GL mode: pinned. The section is tall (globals.css); this sticks while scroll turns the turntable. ── */
+.pinned {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  display: grid;
+  grid-template-columns: minmax(300px, 34%) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--s-6);
+}
+.pinned .list { height: min(78svh, 720px); margin: 0; padding: 0; }
+
+.readout { display: grid; gap: var(--s-5); align-content: center; }
+.now { display: grid; gap: var(--s-3); min-height: 15rem; }
+.nowIndex { display: flex; gap: var(--s-3); align-items: baseline; }
+.nowNum { color: var(--text); font-size: 0.95rem; }
+.nowKind { color: var(--accent); }
+.nowName {
+  font-size: clamp(2.4rem, 4.4vw, 4.6rem);
+  line-height: 0.88;
+  font-weight: 800;
+  font-stretch: 75%;
+  text-transform: uppercase;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  animation: swap 520ms var(--spring-soft) both;
+}
+@keyframes swap { from { opacity: 0; transform: translateY(0.35em); clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -10% 0); } }
+.nowLine { color: var(--text-2); max-width: 44ch; }
+.nowStack { line-height: 1.7; }
+.nowActions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.nowActions :global(.btn):disabled { opacity: 0.35; cursor: default; transform: none; }
+.hint { opacity: 0.8; }
+
+@media (max-width: 860px) {
+  /* Bottom padding clears the altimeter. */
+  .pinned { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); align-items: stretch; padding-block: var(--s-8) 72px; gap: var(--s-4); }
+  .pinned .list { height: auto; min-height: 0; }
+  .now { min-height: 0; }
+  .nowLine, .hint { display: none; }
+  .nowName { font-size: 2.6rem; }
+}

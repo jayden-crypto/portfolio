@@ -11,6 +11,7 @@ import { WAYPOINTS, altitudeAt, flightIndexAt, type WaypointId } from "./waypoin
 gsap.registerPlugin(ScrollTrigger);
 
 let lenis: Lenis | null = null;
+const work = { top: 0, span: 1, n: 0, hold: false };
 
 export type FlightHandle = { destroy: () => void };
 
@@ -26,7 +27,17 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
   );
 
   let anchors: { scroll: number; altitude: number }[] = [];
+  // Work pin: while the WebGL turntable is up, the Work section is tall and its content sticky, and the
+  // scroll position through it *is* the turntable angle (see goToWork for the other controls).
+  const workEl = document.getElementById("work");
+  const measureWork = () => {
+    const n = document.querySelectorAll("#work-cards > li").length;
+    work.top = workEl?.offsetTop ?? 0;
+    work.span = Math.max(1, (workEl?.offsetHeight ?? 0) - innerHeight);
+    work.n = n;
+  };
   const measure = () => {
+    measureWork();
     anchors = sections.map(({ w, el }) => ({ scroll: Math.max(0, el.offsetTop - innerHeight * 0.15), altitude: w.altitude }));
     anchors[0].scroll = 0;
     // The last section docks when the page bottoms out.
@@ -80,6 +91,12 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
     // Scrolling gradually out of the Build log toward Contact launches the jump. Programmatic jumps
     // (nav, tests) cross the threshold in one frame from far away and don't count.
     if (smooth && !s.hyper && v > 0 && s.flightIndex >= 5.0 && s.flightIndex < JUMP_AT && flightIndex >= JUMP_AT) launch();
+    if (s.workGL && work.n > 1) {
+      const ws = Math.min(1, Math.max(0, (y - work.top) / work.span)) * (work.n - 1);
+      const wi = Math.round(ws);
+      if (Math.abs(ws - s.workScroll) > 1e-4) useFlight.setState({ workScroll: ws });
+      if (wi !== s.workIndex && !work.hold) useFlight.setState({ workIndex: wi });
+    }
     useFlight.setState({
       altitude,
       scrollY: y,
@@ -91,7 +108,11 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
 
     if (smooth) {
       writeTheme(altitude);
-      if (heroName) set("--throttle", altitude < HERO_ZONE ? String(Math.round(throttle * 50) / 50) : "0", false, heroName);
+      if (heroName && altitude < HERO_ZONE) {
+        set("--throttle", String(Math.round(throttle * 50) / 50), false, heroName);
+        // Lift-off: 0 → 1 over the first screen of scroll (letters leave one by one; see Hero.module.css).
+        set("--lift", String(Math.round(Math.min(1, y / innerHeight) * 200) / 200), false, heroName);
+      }
     }
   };
   gsap.ticker.add(tick);
@@ -137,8 +158,35 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
       lenis = null;
       for (const p of ["--sky", "--text", "--text-2", "--plate", "--plate-a"]) root.style.removeProperty(p);
       heroName?.style.removeProperty("--throttle");
+      heroName?.style.removeProperty("--lift");
     },
   };
+}
+
+/** Re-measure the Work pin (call after it gains or loses its pinned height). */
+export function refreshWork() {
+  ScrollTrigger.refresh();
+}
+
+/**
+ * Bring Work card i to the front. While scroll drives the turntable, that means scrolling to card i's
+ * position in the pinned section (so scroll stays the single source of truth); otherwise it just sets it.
+ */
+export function goToWork(i: number) {
+  const s = useFlight.getState();
+  const n = work.n || 1;
+  const idx = Math.max(0, Math.min(n - 1, i));
+  if (lenis && s.workGL && n > 1) {
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    work.hold = true;
+    useFlight.setState({ workIndex: idx });
+    lenis.scrollTo(work.top + (idx / (n - 1)) * work.span, {
+      duration: reduce ? 0 : 0.9,
+      easing: (t) => 1 - Math.pow(1 - t, 3),
+      onComplete: () => (work.hold = false),
+    });
+  } else useFlight.setState({ workIndex: idx });
+  return idx;
 }
 
 /** Fractional waypoint index at which scrolling down from the Build log launches the jump. */

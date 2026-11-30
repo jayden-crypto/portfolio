@@ -7,8 +7,12 @@ export function Contact() {
   return (
     <Section id="contact" labelledBy="contact-title" className={s.contact}>
       <div className={`section__inner ${s.inner}`} data-text-zone="">
+        <p className="mono eyebrow" aria-hidden="true">
+          <span>(WP7)</span>
+          <span>100 km</span>
+        </p>
         <h2 id="contact-title" tabIndex={-1} className={s.title}>
-          Get in touch
+          Get in <span className="serif">touch</span>
         </h2>
         <p className={s.email}>
           <a href={`mailto:${SITE.email}`}>{SITE.email}</a>

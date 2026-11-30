@@ -168,7 +168,7 @@ export function Drone() {
     <group ref={root} visible={false}>
       <hemisphereLight args={[new Color("#FFE7D2"), new Color("#5A4030"), 2.2]} />
       <directionalLight position={[2.5, 3, 2]} intensity={2.6} color="#FFD9B0" />
-      <directionalLight position={[-2, 0.5, -2]} intensity={1.1} color={PALETTE.ozone} />
+      <directionalLight position={[-2, 0.5, -2]} intensity={1.1} color={PALETTE.accent} />
       <mesh geometry={parts.frame} material={parts.frameMat} />
       {MOTORS.map((m, i) => (
         <group key={i} position={[m[0], m[1] + 0.045, m[2]]}>

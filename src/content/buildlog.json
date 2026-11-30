@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/jayden-crypto/portfolio",
-  "fetchedAt": "2026-11-30T14:43:38.319Z",
+  "fetchedAt": "2026-11-30T21:41:03.442Z",
   "commits": [
     {
       "sha": "3073a33",
@@ -86,6 +86,16 @@
       "sha": "cdf17db",
       "date": "2026-11-30T14:31:13Z",
       "message": "buildlog: phase 7 screenshots @ 0a9574d"
+    },
+    {
+      "sha": "bb9fc75",
+      "date": "2026-11-30T15:16:30Z",
+      "message": "Phase 8: performance and accessibility pass"
+    },
+    {
+      "sha": "b18278b",
+      "date": "2026-11-30T15:17:14Z",
+      "message": "buildlog: phase 8 screenshots @ bb9fc75"
     }
   ]
 }

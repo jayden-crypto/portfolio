@@ -3,22 +3,21 @@
    flight mode (src/lib/scroll.ts), or set per section from build-time themes otherwise. */
 
 :root {
-  /* palette */
-  --golden: #f3a35c;
-  --haze: #f6d7c3;
-  --ozone: #5e8bd6;
-  --indigo: #1b1f4a;
+  /* palette: night flight, one accent */
+  --dusk: #1c100b;
   --space: #000000;
   --ink: #15110d;
-  --paper: #f5f1ea;
+  --paper: #f2eee6;
+  --accent: #ff5a1f;
+  --line: color-mix(in oklab, var(--paper) 18%, transparent);
   --nav-red: #ff3b30;
   --nav-green: #30d158;
 
   /* live theme — ground defaults so the first paint is right before any JS */
-  --sky: var(--golden);
-  --text: var(--ink);
-  --text-2: #533b25;
-  --plate: var(--golden);
+  --sky: var(--dusk);
+  --text: var(--paper);
+  --text-2: #c7c0ba;
+  --plate: var(--dusk);
   --plate-a: 0;
   --throttle: 0;
 
@@ -45,7 +44,12 @@
 
   --radius-control: 2px;
   --radius-card: 10px;
-  color-scheme: light;
+  color-scheme: dark;
+
+  /* type roles */
+  --f-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+  --f-serif: var(--font-serif), Georgia, serif;
+  --f-mono: var(--font-mono), ui-monospace, Menlo, monospace;
 }
 
 *,
@@ -84,7 +88,21 @@ a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.2em
 button { font: inherit; color: inherit; }
 
 h1, h2, h3 { font-weight: 640; letter-spacing: -0.015em; line-height: 1.05; text-wrap: balance; }
-h2 { font-size: var(--t-h1); }
+/* Section titles: condensed, heavy, uppercase. The scale contrast is the point. */
+h2 {
+  font-size: clamp(3.25rem, 8.5vw, 8.5rem);
+  font-weight: 780;
+  font-stretch: 75%;
+  text-transform: uppercase;
+  letter-spacing: -0.02em;
+  line-height: 0.86;
+}
+/* One italic serif word, in the accent: the only decoration the type gets. */
+.serif { font-family: var(--f-serif); font-style: italic; font-weight: 400; font-stretch: 100%; text-transform: none; letter-spacing: -0.01em; color: var(--accent); }
+/* Instrument labels (mono): waypoint numbers, altitude, coordinates, metadata. */
+.mono { font-family: var(--f-mono); font-size: 0.75rem; font-weight: 500; letter-spacing: 0.02em; text-transform: uppercase; color: var(--text-2); }
+.eyebrow { display: flex; gap: var(--s-4); margin-bottom: var(--s-5); }
+.eyebrow .dot { color: var(--accent); }
 h3 { font-size: var(--t-h3); line-height: 1.2; font-weight: 600; }
 p { text-wrap: pretty; }
 [tabindex="-1"]:focus { outline: none; }
@@ -95,7 +113,7 @@ p { text-wrap: pretty; }
   border-radius: var(--radius-control);
 }
 
-::selection { background: var(--text); color: var(--plate); }
+::selection { background: var(--accent); color: var(--ink); }
 
 .visually-hidden {
   position: absolute !important;
@@ -108,15 +126,16 @@ p { text-wrap: pretty; }
 /* ── Buttons & links ─────────────────────────────────────────────── */
 
 .btn {
-  --_bg: var(--text);
-  --_fg: var(--plate);
+  --_bg: var(--accent);
+  --_fg: var(--ink);
+  --_bd: var(--accent);
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
   min-height: 44px;
   padding: 10px 18px 11px;
-  border: 1.5px solid var(--text);
-  border-radius: var(--radius-control);
+  border: 1.5px solid var(--_bd);
+  border-radius: 999px;
   background: var(--_bg);
   color: var(--_fg);
   font-size: 1rem;
@@ -128,8 +147,8 @@ p { text-wrap: pretty; }
 }
 .btn:hover { transform: translateY(-2px); }
 .btn:active { transform: translateY(0) scale(0.98); transition-duration: 90ms; }
-.btn--ghost { --_bg: transparent; --_fg: var(--text); }
-.btn--ghost:hover { --_bg: var(--text); --_fg: var(--plate); }
+.btn--ghost { --_bg: transparent; --_fg: var(--text); --_bd: var(--line); }
+.btn--ghost:hover { --_bg: var(--text); --_fg: var(--ink); --_bd: var(--text); }
 
 /* "Copied" confirmation: a tiny starboard-green status light. */
 .copy-dot { display: none; }
@@ -153,7 +172,7 @@ p { text-wrap: pretty; }
   font-size: var(--t-small);
   font-weight: 600;
   color: var(--text);
-  background: color-mix(in oklab, var(--nav-red) 18%, var(--plate));
+  background: color-mix(in oklab, var(--nav-red) 30%, var(--plate));
   padding: 2px 6px;
   border-radius: var(--radius-control);
 }
@@ -171,8 +190,10 @@ p { text-wrap: pretty; }
   background: color-mix(in oklab, var(--plate) calc(var(--plate-a) * 100%), transparent);
   transition: background-color 280ms var(--ease-out);
   border-radius: var(--radius-card);
-  padding: var(--s-5);
-  margin: calc(var(--s-5) * -1);
+  /* The plate bleeds past the text by its padding, never further than the page gutter. */
+  --bleed: min(var(--s-5), var(--gutter));
+  padding: var(--s-5) var(--bleed);
+  margin: calc(var(--s-5) * -1) calc(var(--bleed) * -1);
 }
 
 /* The WebGL stage sits behind the DOM; the DOM is the truth and stays on top.
@@ -196,6 +217,10 @@ html.flying:not([data-gl]) #shell { background: var(--sky); }
 /* Hyperspace: the content steps back while the GL jumps; the cut to Contact brings it straight back. */
 html[data-hyper] #main,
 html[data-hyper] nav[aria-label="Waypoints"] { opacity: 0; transition: opacity 280ms var(--ease-out); pointer-events: none; }
+
+/* Work pinned (GL turntable): the section is tall and its content sticks; scroll through it turns the turntable. */
+html.flying #work[data-pin] { height: calc(100svh + 7 * 55svh); padding-block: 0 !important; }
+html.flying #work[data-pin] > .section__inner { height: 100%; max-width: none; }
 
 /* Flight mode: sections are waypoints with sky between them. */
 html.flying .section:not(.section--ground):not(.section--contact) { padding-block: 22vh; }

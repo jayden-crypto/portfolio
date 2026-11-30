@@ -20,6 +20,8 @@ import { GPUComputationRenderer, type Variable } from "three/examples/jsm/misc/G
 import buildlog from "@/content/buildlog.json";
 import { useFlight } from "@/lib/store";
 import { WAYPOINTS } from "@/lib/waypoints";
+import { PROJECTS } from "@/content/projects";
+import { rng as rngFn } from "../rng";
 import { buildFrame, droneSamplingSoup, vtolSoup } from "../drone/build";
 import { drone } from "../droneState";
 import { sky } from "../skyState";
@@ -66,6 +68,48 @@ function dataTexture(data: Float32Array, size: number) {
 
 /** Camera-space x of each emblem's centre, as authored in targets.worker.ts (only the VTOL is off-centre). */
 const EMBLEM_X = [0, 0, 2.4, 0, 0, 0, 0];
+
+const placeholderColors = new DataTexture(new Uint8Array([255, 90, 31, 255]), 1, 1, RGBAFormat);
+placeholderColors.needsUpdate = true;
+
+/**
+ * Per-particle colours sampled from the project card images: only their saturated pixels (the bars, lines
+ * and photos, not the white chart backgrounds), plus the accent. Built once on the main thread.
+ */
+async function projectColors(size: number) {
+  const srcs = PROJECTS.filter((p) => p.plate).map((p) => `${p.plate!.src}.webp`);
+  const pool: number[] = [];
+  const c = document.createElement("canvas");
+  c.width = 96;
+  c.height = 72;
+  const ctx = c.getContext("2d", { willReadFrequently: true })!;
+  for (const src of srcs) {
+    const img = new Image();
+    img.src = src;
+    try {
+      await img.decode();
+    } catch {
+      continue;
+    }
+    ctx.drawImage(img, 0, 0, 96, 72);
+    const d = ctx.getImageData(0, 0, 96, 72).data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      if (max > 70 && (max - min) / max > 0.38) pool.push(r, g, b);
+    }
+  }
+  for (let k = 0; k < 400; k++) pool.push(255, 90, 31); // the accent is always in the mix
+  const n = size * size, data = new Uint8Array(n * 4), colours = pool.length / 3;
+  const r = rngFn(77);
+  for (let i = 0; i < n; i++) {
+    const k = Math.floor(r() * colours) * 3;
+    data.set([pool[k], pool[k + 1], pool[k + 2], 255], i * 4);
+  }
+  const t = new DataTexture(data, size, size, RGBAFormat);
+  t.needsUpdate = true;
+  return t;
+}
 
 type Sim = {
   gpu: GPUComputationRenderer;
@@ -143,6 +187,7 @@ export function Spine({ size }: { size: number }) {
       made = { gpu, pos, vel, droneTex, targets };
       spineShared.tunnel = targets[6];
       spineShared.size = size;
+      spineShared.targets = e.data.targets;
       setSim(made);
     };
     return () => {
@@ -173,7 +218,9 @@ export function Spine({ size }: { size: number }) {
         uSize: { value: size >= 512 ? 0.16 : 0.24 },
         uPixelRatio: { value: 1 },
         uColorInk: { value: new Color("#FFF1DE") },
-        uColorPaper: { value: new Color("#9DB8F2") },
+        uColorPaper: { value: new Color("#F4E4D2") }, // warm starlight on the night sky
+        uColors: { value: placeholderColors },
+        uColorMix: { value: 0 },
         uAway: sky.away,
         uIntensity: { value: 0.5 },
         uZones: { value: Array.from({ length: MAX_ZONES }, () => new Vector4()) },
@@ -188,6 +235,20 @@ export function Spine({ size }: { size: number }) {
   }, [N, size]);
 
   useEffect(() => trackTextZones(), []);
+
+  useEffect(() => {
+    let alive = true;
+    let tex: DataTexture | null = null;
+    void projectColors(size).then((t) => {
+      if (!alive) return t.dispose();
+      tex = t;
+      material.uniforms.uColors.value = t;
+    });
+    return () => {
+      alive = false;
+      tex?.dispose();
+    };
+  }, [material, size]);
 
   const st = useRef({ last: new Vector3(), init: false, center: new Vector3() });
 
@@ -223,6 +284,10 @@ export function Spine({ size }: { size: number }) {
     v.uTargetB.value = sim.targets[i + 1];
     v.uMorph.value = morph;
     v.uFreedom.value = freedom;
+    spineShared.i = i;
+    spineShared.morph = morph;
+    spineShared.freedom = freedom;
+    spineShared.dronePhase = dronePhase === 1;
     v.uCamera.value.copy(state.camera.matrixWorld);
     // Emblems authored off-centre (camera-space x) slide toward the centre as the screen narrows.
     const fit = MathUtils.clamp((view.width / view.height) / 1.6, 0.3, 1);
@@ -240,6 +305,9 @@ export function Spine({ size }: { size: number }) {
     const docked = (size >= 512 ? 0.022 : 0.08) * darkBoost, stream = size >= 512 ? 0.4 : 0.85;
     const flow = dronePhase ? 1 : MathUtils.smoothstep(freedom, 0.25, 0.9);
     m.uIntensity.value = (dronePhase ? (size >= 512 ? 0.5 : 0.9) : MathUtils.lerp(docked, stream, flow)) * (1 - MathUtils.smoothstep(f.hyperT, 0.05, 0.4)); // the streaks take over in the jump
+    // Colour: a faint tint of the work everywhere, the full colours when the spine docks at Work.
+    const atWork = Math.max(0, 1 - Math.abs(f.flightIndex - 3) * 1.6);
+    m.uColorMix.value = dronePhase ? 0.15 : 0.3 + 0.7 * atWork;
     // Near the drone the particles are only ~3 units from the lens: draw them bigger there.
     m.uSize.value = (size >= 512 ? 0.16 : 0.24) * (dronePhase ? 2.6 : 1);
     const dpr = state.gl.getPixelRatio();

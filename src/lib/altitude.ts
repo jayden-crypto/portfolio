@@ -2,25 +2,32 @@
 import { contrast, hexToRgb, mixOklab, mixOklch, oklabToRgb, rgbToHex, rgbToOklab, type RGB } from "./color";
 
 export const PALETTE = {
-  golden: "#F3A35C",
-  haze: "#F6D7C3",
-  ozone: "#5E8BD6",
-  indigo: "#1B1F4A",
+  // Night flight: the climb goes from the last ember of dusk, through deep night blue, to true black.
+  dusk: "#1C100B",
+  ember: "#130D12",
+  night: "#0C1029",
+  deep: "#05060F",
   space: "#000000",
   ink: "#15110D",
-  paper: "#F5F1EA",
+  paper: "#F2EEE6",
+  /** The one accent: the last of the golden hour, and the colour of a hot nav light. */
+  accent: "#FF5A1F",
   navRed: "#FF3B30",
   navGreen: "#30D158",
 } as const;
 
+/**
+ * The brightest colour the sky shader's horizon glow may reach (it clamps to this luminance).
+ * Text colours are chosen to stay AA against it too, so the glow can never cost contrast.
+ */
+export const GLOW_CEILING = "#7A3A1C";
+
 /** Sky stops by altitude. `dir` is the OKLCH hue path *into* that stop. */
 const STOPS: { alt: number; hex: string; dir: -1 | 0 | 1 }[] = [
-  { alt: 0, hex: PALETTE.golden, dir: 0 },
-  { alt: 2000, hex: PALETTE.haze, dir: 0 },
-  // Haze (~55°) → ozone (~262°) the long way round, through magenta: the real twilight band,
-  // not the grey you get by mixing in sRGB.
-  { alt: 9000, hex: PALETTE.ozone, dir: -1 },
-  { alt: 35000, hex: PALETTE.indigo, dir: 0 },
+  { alt: 0, hex: PALETTE.dusk, dir: 0 },
+  { alt: 2000, hex: PALETTE.ember, dir: 0 },
+  { alt: 9000, hex: PALETTE.night, dir: 0 },
+  { alt: 35000, hex: PALETTE.deep, dir: 0 },
   { alt: 100000, hex: PALETTE.space, dir: 0 },
 ];
 
@@ -104,8 +111,8 @@ function bandColors(band: number, useInk: boolean): { muted: RGB; plate: RGB } {
     }
   }
 
-  // Every background this text side meets inside the band.
-  const bgs: RGB[] = [plate];
+  // Every background this text side meets inside the band, including the horizon glow at its brightest.
+  const bgs: RGB[] = [plate, hexToRgb(GLOW_CEILING)];
   let anyPlate = false;
   for (let k = 0; k <= BAND_SAMPLES; k++) {
     const a = lo + ((hi - lo) * k) / BAND_SAMPLES;

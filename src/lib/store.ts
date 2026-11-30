@@ -26,6 +26,8 @@ type State = {
   openSlug: string | null;
   /** Work carousel: the card at the front (the cylinder) or first in view (the list). Changes on snap only. */
   workIndex: number;
+  /** Work turntable angle from the pinned scroll (fractional card index, 0 → N−1), when scroll drives it. */
+  workScroll: number;
   /** True while the WebGL cylinder draws the Work cards (the DOM list is then an invisible, focusable mirror). */
   workGL: boolean;
   /** True while the WebGL/Rapier hangar is running (the 2D fallback and visible token list step aside). */
@@ -52,6 +54,7 @@ export const useFlight = create<State>(() => ({
   paletteOpen: false,
   openSlug: null,
   workIndex: 0,
+  workScroll: 0,
   workGL: false,
   hangarGL: false,
   hyper: false,

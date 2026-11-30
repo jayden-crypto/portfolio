@@ -16,6 +16,10 @@ export function BuildLog() {
     <Section id="build-log" labelledBy="build-log-title">
       <div className={`section__inner ${s.layout}`}>
         <div className="panel">
+          <p className="mono eyebrow" aria-hidden="true">
+            <span>(WP6)</span>
+            <span>35,000 m</span>
+          </p>
           <h2 id="build-log-title" tabIndex={-1}>
             Build log
           </h2>

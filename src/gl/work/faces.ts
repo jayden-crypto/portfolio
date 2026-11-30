@@ -3,10 +3,10 @@
 // Mirrors the DOM card's design: paper stock, ink text, a visible edge.
 import type { Project } from "@/content/projects";
 
-export const CARD_W = 380;
-export const CARD_H = 470;
+export const CARD_W = 420;
+export const CARD_H = 520;
 const PAD = 10;
-const INK = "#15110D", PAPER = "#F5F1EA", MUTED = "#4A4036", KIND = "#6A5A48", EDGE = "#C4BBA9";
+const INK = "#15110D", PAPER = "#F2EEE6", MUTED = "#B9B1A8", KIND = "#FF5A1F", EDGE = "#2A2420", STOCK = "#141010";
 
 const images = new Map<string, Promise<HTMLImageElement | null>>();
 function image(src: string) {
@@ -61,6 +61,9 @@ function canvas(scale: number) {
   return { c, ctx };
 }
 
+/** The page's mono family (read once from the CSS variable), for instrument labels on the faces. */
+const MONO = typeof document !== "undefined" ? `${getComputedStyle(document.documentElement).getPropertyValue("--font-mono") || "monospace"}, monospace` : "monospace";
+
 function stock(ctx: CanvasRenderingContext2D, fill: string) {
   // The card's visible edge: three stacked strokes at the bottom, like the DOM card's box-shadow.
   ctx.fillStyle = EDGE;
@@ -71,9 +74,10 @@ function stock(ctx: CanvasRenderingContext2D, fill: string) {
   ctx.fill();
 }
 
-export async function drawFront(p: Project, family: string, scale: number) {
+/** Front: image-dominant. The plate, then the index and the name; the words live in the readout beside it. */
+export async function drawFront(p: Project, family: string, scale: number, index = 0, total = 8) {
   const { c, ctx } = canvas(scale);
-  stock(ctx, PAPER);
+  stock(ctx, STOCK);
   const plateW = CARD_W - PAD * 2, plateH = (plateW * 3) / 4;
   ctx.save();
   roundRect(ctx, PAD, PAD, plateW, plateH, 6);
@@ -84,40 +88,42 @@ export async function drawFront(p: Project, family: string, scale: number) {
     ctx.fillRect(PAD, PAD, plateW, plateH);
     if (img) ctx.drawImage(img, PAD, PAD, plateW, plateH);
   } else {
-    // Typographic plate, as in the DOM: the name cropped at the edge, the first four stack items.
-    ctx.fillStyle = INK;
+    // Typographic plate: the name cropped at the edge in ember on black, the first four stack items.
+    ctx.fillStyle = "#0B0807";
     ctx.fillRect(PAD, PAD, plateW, plateH);
-    ctx.fillStyle = PAPER;
-    ctx.font = `760 120px ${family}`;
+    ctx.fillStyle = KIND;
+    ctx.font = `800 150px ${family}`;
     (ctx as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = "condensed";
     ctx.textBaseline = "top";
-    ctx.fillText(p.name.split(":")[0], PAD + 12, PAD + 14);
-    ctx.font = `450 14px ${family}`;
+    ctx.fillText(p.name.split(":")[0].toUpperCase(), PAD + 10, PAD + 12);
     (ctx as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = "normal";
-    ctx.fillStyle = "#BDB6AA";
-    p.stack.slice(0, 4).forEach((t, i) => ctx.fillText(t, PAD + 18, PAD + plateH - 92 + i * 20));
+    ctx.font = `500 14px ${MONO}`;
+    ctx.fillStyle = MUTED;
+    p.stack.slice(0, 4).forEach((t, i) => ctx.fillText(t.toUpperCase(), PAD + 16, PAD + plateH - 92 + i * 20));
   }
   ctx.restore();
 
   ctx.textBaseline = "alphabetic";
-  let y = PAD + plateH + 34;
+  const y = PAD + plateH + 40;
+  ctx.font = `500 13px ${MONO}`;
+  ctx.fillStyle = MUTED;
+  ctx.fillText(`${String(index + 1).padStart(2, "0")} / ${String(total).padStart(2, "0")}`, 24, y - 12);
   if (p.kind) {
     ctx.fillStyle = KIND;
-    ctx.font = `600 14px ${family}`;
-    ctx.fillText(p.kind, 24, y - 6);
-    y += 18;
+    ctx.textAlign = "right";
+    ctx.fillText(p.kind.toUpperCase(), CARD_W - 24, y - 12);
+    ctx.textAlign = "left";
   }
-  ctx.fillStyle = INK;
-  ctx.font = `640 22px ${family}`;
-  const titleLines = wrapText(ctx, p.name, 24, y, CARD_W - 48, 26, 2);
-  y += titleLines * 26 + 6;
-  ctx.fillStyle = MUTED;
-  ctx.font = `400 15.5px ${family}`;
-  wrapText(ctx, p.card, 24, y, CARD_W - 48, 23, Math.max(2, Math.floor((CARD_H - 20 - y) / 23)));
+  ctx.fillStyle = PAPER;
+  ctx.font = `800 40px ${family}`;
+  (ctx as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = "condensed";
+  wrapText(ctx, p.name.toUpperCase(), 24, y + 30, CARD_W - 48, 38, 2);
+  (ctx as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = "normal";
   return c;
 }
 
 export function drawBack(p: Project, family: string, scale: number) {
+  // (the back is already dark: ink stock, paper text)
   const { c, ctx } = canvas(scale);
   stock(ctx, INK);
   ctx.fillStyle = PAPER;

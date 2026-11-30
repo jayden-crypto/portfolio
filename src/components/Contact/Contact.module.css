@@ -4,7 +4,7 @@
   align-content: center;
 }
 .inner { width: 100%; }
-.title { font-size: var(--t-h2); font-weight: 560; color: var(--text-2); margin-bottom: var(--s-4); }
+.title { margin-bottom: var(--s-6); }
 
 .email {
   font-size: clamp(1.75rem, 6.2vw, 5.5rem);

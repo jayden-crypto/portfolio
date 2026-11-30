@@ -170,8 +170,8 @@ export function HeroLayer({ fluid }: { fluid: FluidOptions }) {
         uRadius: { value: 10 },
         uTime: sky.time,
         uPointer: { value: new Vector2(0.5, 0.5) },
-        uIndigo: { value: new Color(PALETTE.indigo) },
-        uOzone: { value: new Color(PALETTE.ozone) },
+        uIndigo: { value: new Color("#0A0605") }, // sensor-view ground: near-black, warm
+        uOzone: { value: new Color(PALETTE.accent) }, // the machine sees in the accent colour
         uPaper: { value: new Color(PALETTE.paper) },
       },
     });

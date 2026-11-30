@@ -25,5 +25,14 @@
       "390": "/buildlog/03-hero-fluid-reveal-3fc15dc-390.webp",
       "1440": "/buildlog/03-hero-fluid-reveal-3fc15dc-1440.webp"
     }
+  },
+  {
+    "phase": 4,
+    "name": "Particle spine",
+    "hash": "761f81c",
+    "src": {
+      "390": "/buildlog/04-particle-spine-761f81c-390.webp",
+      "1440": "/buildlog/04-particle-spine-761f81c-1440.webp"
+    }
   }
 ]

@@ -16,5 +16,14 @@
       "390": "/buildlog/02-sky-and-flythrough-0c40da3-390.webp",
       "1440": "/buildlog/02-sky-and-flythrough-0c40da3-1440.webp"
     }
+  },
+  {
+    "phase": 3,
+    "name": "Hero fluid reveal",
+    "hash": "3fc15dc",
+    "src": {
+      "390": "/buildlog/03-hero-fluid-reveal-3fc15dc-390.webp",
+      "1440": "/buildlog/03-hero-fluid-reveal-3fc15dc-1440.webp"
+    }
   }
 ]

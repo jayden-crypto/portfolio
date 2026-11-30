@@ -1,0 +1,48 @@
+"use client";
+// Shared state. Per-frame values (progress, altitude, velocity, throttle) are written transiently with
+// setState and read with getState() in tickers / useFrame — React only subscribes to coarse values.
+import { create } from "zustand";
+import type { WaypointId } from "./waypoints";
+
+export type Mode = "flight" | "recruiter";
+
+type State = {
+  // transient, per frame
+  progress: number;
+  altitude: number;
+  velocity: number;
+  throttle: number;
+  // coarse, React-subscribed
+  wp: WaypointId;
+  mode: Mode;
+  reducedMotion: boolean;
+  paletteOpen: boolean;
+  openSlug: string | null;
+};
+
+export const useFlight = create<State>(() => ({
+  progress: 0,
+  altitude: 0,
+  velocity: 0,
+  throttle: 0,
+  wp: "ground",
+  mode: "flight",
+  reducedMotion: false,
+  paletteOpen: false,
+  openSlug: null,
+}));
+
+/** True when the full flight runs: flight mode and no reduced-motion preference. */
+export const isFlying = (s: Pick<State, "mode" | "reducedMotion">) => s.mode === "flight" && !s.reducedMotion;
+
+export const MODE_KEY = "altitude:mode";
+
+export function setMode(mode: Mode) {
+  try {
+    sessionStorage.setItem(MODE_KEY, mode);
+  } catch {
+    /* private mode: mode still applies for this page view */
+  }
+  document.documentElement.dataset.mode = mode;
+  useFlight.setState({ mode });
+}

@@ -1,0 +1,19 @@
+.layout { display: grid; gap: var(--s-7); }
+.intro { font-size: var(--t-lead); color: var(--text-2); margin-top: var(--s-4); }
+
+.tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  max-width: 980px;
+}
+
+/* Slabs, not pills: a hard edge suggests the 3D tokens they become in Phase 6. */
+.token {
+  padding: 10px 16px 11px;
+  border: 1.5px solid var(--text);
+  border-radius: 4px;
+  font-weight: 560;
+  box-shadow: 0 3px 0 0 var(--text);
+  transform: rotate(calc((var(--i) * 37 % 7 - 3) * 0.35deg));
+}

@@ -1,0 +1,21 @@
+// Hangar tokens. Every item appears in the brief's experience or project stacks.
+export const STACK = [
+  "Python",
+  "TypeScript",
+  "ROS 2",
+  "ArduPilot",
+  "FastAPI",
+  "PostgreSQL",
+  "DuckDB",
+  "Polars",
+  "pandas",
+  "PyTorch",
+  "Flutter",
+  "Next.js",
+  "Supabase",
+  "dbt",
+  "Dagster",
+  "Docker",
+  "GitHub Actions",
+  "Hugging Face",
+] as const;

@@ -1,0 +1,109 @@
+# Altitude — portfolio of Karanveer Singh
+
+A single-page portfolio where scrolling is a climb from golden hour to space. One persistent GPGPU particle system is the spine; "the machine's view" (depth, point cloud, edges) is the hidden layer.
+
+- **Spec:** `PORTFOLIO_BRIEF.md`. Local only and gitignored. It is the source of truth for content and the quality bar.
+- **Plan:** `PLAN.md`. Tokens, wireframes, scene graph, scroll flow, particle plan, TODO list.
+- **Status:** Phase 1 done (skeleton, content, recruiter mode, scroll + altimeter, palette). Next: Phase 2. Update this line at the end of each phase.
+- `AGENTS.md` is written by `next dev`. It says to read `node_modules/next/dist/docs/` before using Next APIs; do that, because this Next version differs from older ones.
+
+## Stack
+
+- Next.js 16 (App Router, TypeScript), `output: 'export'`, deployed to the Vercel free tier. No backend, no paid APIs, fonts or assets.
+- React pinned to **19.3.x**, because @react-three/fiber 9 requires `react <19.4`.
+- three + @react-three/fiber + drei + @react-three/postprocessing + @react-three/rapier.
+- **Renderer: WebGL2 + GLSL**, not WebGPU, because pmndrs postprocessing and GPUComputationRenderer are WebGL-only.
+- GSAP + ScrollTrigger, Lenis (driven by `gsap.ticker`), zustand, detect-gpu.
+- leva and r3f-perf in development only.
+- Styling is CSS Modules + CSS custom properties. No Tailwind.
+- Font: Bricolage Grotesque variable (OFL), self-hosted woff2 via `next/font/local`.
+- Package manager: **npm**.
+
+## Commands
+
+```bash
+npm run dev            # dev server
+npm run build          # prebuild (fetch-buildlog) + static export to out/
+npm run lint           # eslint
+npm run typecheck      # tsc --noEmit
+npm test               # vitest: pid, altitude contrast, waypoints
+npm run e2e            # playwright against out/: axe, routing, keyboard, recruiter mode, no-JS
+npm run shoot          # review screenshots 1440×900 + 390×844 → .shots/ (fails on console errors)
+npm run shoot -- --phase N --name "Phase name"   # also writes public/buildlog/ frames for HEAD
+npm run images         # sharp: assets-src/projects PNGs → AVIF/WebP plates + case-study figures
+npm run depth          # scripts/.venv python: Depth Anything V2 Small → public/assets/me-depth.png
+node scripts/serve.mjs [port]   # serve out/ with clean URLs
+```
+`npm run fps` (headed GPU Chrome, scripted scroll, frame-time probe, 4× CPU throttle) arrives in Phase 2. Keep this list accurate.
+
+## Architecture rules
+
+- **One clock.** R3F uses `frameloop="never"`. `gsap.ticker` advances Lenis, then ScrollTrigger, then the CSS vars, then `root.advance()`. Never add a separate `requestAnimationFrame` loop.
+- **Scroll state** goes into the zustand store as transient `setState` writes. `useFrame` reads `getState()`. React components subscribe only to coarse values (the active waypoint), never per frame.
+- **`src/lib/waypoints.ts` is the single table** for altitude, sky color, spline knot and particle target per section. Don't hard-code those anywhere else.
+- **One `<Canvas>`, one WebGL context**, fixed behind the DOM, `aria-hidden`, lazy-loaded after first paint. The `gl/` folder must never be imported by the initial bundle.
+- **The DOM is the truth.** Every section is semantic HTML with real content, and the site is fully usable with WebGL off, in recruiter mode and under reduced motion. GL is the presentation layer.
+- **Work cards** are GL planes for the visuals plus mirrored, invisible DOM buttons for focus and screen readers. Both use the same `cylinder(i, θ)` transform.
+- **Shaders** live in `*.glsl.ts` files as `/* glsl */` template strings.
+- **Pure math** (`pid.ts`, `contrast.ts`, `altitude.ts`, `waypoints.ts`) has no three or React imports and is unit-tested.
+- Stop rendering when the tab is hidden. Use on-demand rendering where a section is static (contact).
+
+## Content rules
+
+- Use **only facts from `PORTFOLIO_BRIEF.md`.** Never invent metrics, dates, employers, users or claims, including facts read from project READMEs. If something is missing, leave a visible `TODO` and add it to the TODO list in `PLAN.md`.
+- Copy: plain verbs, sentence case, active voice. Buttons say exactly what happens ("Download resume", "Copy email").
+- No "passionate", no tracked-out all-caps eyebrows, no monospace "data" labels, no `→` on buttons, no middle-dot meta strings.
+- Every resume link: `href="/resume.pdf" download="Karanveer_Singh_Resume.pdf"`. Never edit the resume's content.
+- The resume is low-key by the user's choice. It appears **only** as one quiet link in Contact and as a command-palette action. It never goes in the hero. Hero links are GitHub, LinkedIn and Copy email.
+- Raw project screenshots live in `assets-src/projects/` (not deployed). Only `npm run images` output goes in `public/`.
+- Site email is `jayden.dev420@gmail.com`. No other email address goes into site files.
+- Git identity is set in this repo's local config to the user's GitHub noreply address, at the user's request. Never change it, and never set global git config.
+- Project images: originals in the external asset folder are never moved or edited. Work only on the copies in `public/assets/projects/<slug>/`. Charts are matted on 4:3 plates, never cropped through titles or axes.
+- No stock photos, no trademarked logos. Stack tokens are text labels.
+
+## Visual rules
+
+- Altitude drives color (OKLCH interpolation). Nav-light red `#FF3B30` and green `#30D158` are tiny state indicators only. Space is true `#000000`.
+- **AA contrast at every altitude**, enforced by `tests/altitude.contrast.test.ts`. Never weaken that test to make a palette change pass.
+- Spend boldness in one place: the flight and particle spine. Layout and type stay calm and aligned. Content docks; it doesn't fade-and-slide-up.
+- All motion has a reduced-motion path (crossfades ≤ 150 ms). Visible focus states everywhere.
+
+## Quality bar (from the brief)
+
+**Performance**
+- Name, positioning line and links render as HTML first. LCP < 2.0 s on desktop.
+- 60 fps on an M1 Air at 1440p, and ≥ 40 fps on a mid-range Android (proxy: 4× CPU throttle). This machine is an M2, so target p95 frame time ≤ 12 ms here.
+- Initial JS before the WebGL chunk < 200 KB gzipped. Total first-visit transfer < 4 MB.
+- DPR clamped to 2 (1.5 on mid tier).
+
+**Tiers**
+- High: 512² particles, full post.
+- Mid: 256² particles, quarter-resolution fluid, lighter post.
+- Low or `prefers-reduced-motion`: no flythrough or particles. Static gradients per section, carousel becomes a horizontal list. Still a complete site.
+
+**Accessibility**
+- Keyboard and screen reader work with WebGL off. Carousel responds to arrow keys; Esc closes overlays. Lighthouse a11y score 100.
+- Recruiter mode ("Skip the flight") is remembered for the visit.
+
+**SEO**
+- Title, description, OG image, sitemap, JSON-LD `Person`.
+
+**Lighthouse**
+- ≥ 90 performance on desktop.
+
+## Per-phase loop (from Phase 1 on)
+
+1. `npm run typecheck && npm run lint && npm test && npm run build`. Fix every error, including browser-console errors.
+2. Screenshot at 1440×900 and 390×844. Look at the screenshots, critique them against the brief, and fix what's off.
+3. Commit the phase code (hash H). Then run `npm run build && npm run shoot -- --phase N --name "…"`, which writes `public/buildlog/<NN>-<slug>-<H>-<w>.webp` and the manifest entry, and commit `buildlog: phase N screenshots @ H`.
+4. Before pushing, run `gh auth status` and confirm the active account is **jayden-crypto**; this machine also has another account logged in. Then push.
+5. Report in ≤ 6 lines: what shipped, what was cut or changed and why, measured fps (headed GPU Chrome, not headless), and open TODOs.
+
+## Guardrails
+
+- Never handle GitHub, Vercel or any other credentials. If auth is needed, ask the user to run the login command.
+- Never overwrite an existing GitHub repo. If `jayden-crypto/portfolio` is taken, stop and ask.
+- Python only inside `scripts/.venv`, never the system Python. The Hugging Face model cache stays outside the repo.
+- Don't commit `PORTFOLIO_BRIEF.md`, `NOTES.local.md`, the root `/me.jpg`, `.env*`, `scripts/.venv` or `.DS_Store`. `PLAN.md` and this file are public, so keep local paths, account names and other companies' names out of them.
+- GL text (troika) needs the static woff instance in `public/fonts/`, not the variable woff2.
+- Ask before any decision that changes the concept, adds a cost, or needs an asset only the user can provide.

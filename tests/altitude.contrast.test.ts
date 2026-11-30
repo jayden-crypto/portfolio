@@ -1,0 +1,69 @@
+import { describe, expect, it } from "vitest";
+import { AA, themeAt, skyAt } from "@/lib/altitude";
+import { contrast, hexToRgb, rgbToHex } from "@/lib/color";
+import { MAX_ALTITUDE, WAYPOINTS, altitudeAt, formatAltitude } from "@/lib/waypoints";
+
+// Sweep the whole climb. Dense near the ground where the sky changes fastest per metre.
+const altitudes = Array.from({ length: 1001 }, (_, i) => MAX_ALTITUDE * (i / 1000) ** 2);
+
+describe("altitude color system", () => {
+  it("hits the palette stops exactly", () => {
+    expect(rgbToHex(skyAt(0))).toBe("#F3A35C");
+    expect(rgbToHex(skyAt(9000))).toBe("#5E8BD6");
+    expect(rgbToHex(skyAt(100000))).toBe("#000000");
+  });
+
+  it("body text is AA on its plate at every altitude", () => {
+    for (const a of altitudes) {
+      const t = themeAt(a);
+      expect(contrast(hexToRgb(t.text), hexToRgb(t.plate)), `text @ ${a.toFixed(0)} m`).toBeGreaterThanOrEqual(AA);
+    }
+  });
+
+  it("muted text is AA on its plate at every altitude", () => {
+    for (const a of altitudes) {
+      const t = themeAt(a);
+      expect(contrast(hexToRgb(t.textMuted), hexToRgb(t.plate)), `muted @ ${a.toFixed(0)} m`).toBeGreaterThanOrEqual(AA);
+    }
+  });
+
+  it("focus ring (text color) is ≥ 3:1 against the bare sky at every altitude", () => {
+    for (const a of altitudes) {
+      const t = themeAt(a);
+      expect(contrast(hexToRgb(t.text), hexToRgb(t.sky)), `ring @ ${a.toFixed(0)} m`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("each waypoint's static section theme is AA", () => {
+    for (const w of WAYPOINTS) {
+      const t = themeAt(w.altitude);
+      expect(contrast(hexToRgb(t.text), hexToRgb(t.plate))).toBeGreaterThanOrEqual(AA);
+    }
+  });
+});
+
+describe("altitudeAt", () => {
+  const anchors = [
+    { scroll: 0, altitude: 0 },
+    { scroll: 1000, altitude: 3000 },
+    { scroll: 3000, altitude: 9000 },
+  ];
+  it("docks exactly at anchors and clamps at the ends", () => {
+    expect(altitudeAt(-50, anchors)).toBe(0);
+    expect(altitudeAt(1000, anchors)).toBe(3000);
+    expect(altitudeAt(9999, anchors)).toBe(9000);
+  });
+  it("is monotonic between anchors", () => {
+    let prev = -1;
+    for (let s = 0; s <= 3000; s += 10) {
+      const a = altitudeAt(s, anchors);
+      expect(a).toBeGreaterThanOrEqual(prev);
+      prev = a;
+    }
+  });
+  it("formats altitude", () => {
+    expect(formatAltitude(0)).toBe("0 m");
+    expect(formatAltitude(2154)).toBe("2,150 m");
+    expect(formatAltitude(100000)).toBe("100 km");
+  });
+});

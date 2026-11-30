@@ -1,0 +1,92 @@
+{
+  "dckm": {
+    "plate": {
+      "name": "segmentation-kvasir",
+      "w": 720,
+      "h": 540,
+      "bg": "rgb(255 255 255)"
+    },
+    "gallery": [
+      {
+        "name": "segmentation-kvasir",
+        "w": 1600,
+        "h": 1167
+      },
+      {
+        "name": "pipeline",
+        "w": 986,
+        "h": 1095
+      }
+    ]
+  },
+  "framebreaker": {
+    "plate": {
+      "name": "bugs-by-library",
+      "w": 720,
+      "h": 540,
+      "bg": "rgb(252 252 251)"
+    },
+    "gallery": [
+      {
+        "name": "bugs-by-library",
+        "w": 1600,
+        "h": 823
+      },
+      {
+        "name": "pipeline",
+        "w": 1600,
+        "h": 511
+      },
+      {
+        "name": "polars-bug-repro",
+        "w": 1600,
+        "h": 658
+      }
+    ]
+  },
+  "sametokens": {
+    "plate": {
+      "name": "ollama-token-inflation",
+      "w": 720,
+      "h": 540,
+      "bg": "rgb(252 252 251)"
+    },
+    "gallery": [
+      {
+        "name": "translation-changed",
+        "w": 1600,
+        "h": 785
+      },
+      {
+        "name": "ollama-token-inflation",
+        "w": 1600,
+        "h": 768
+      },
+      {
+        "name": "mismatch-rates",
+        "w": 1600,
+        "h": 795
+      }
+    ]
+  },
+  "typeone": {
+    "plate": {
+      "name": "false-losers",
+      "w": 720,
+      "h": 540,
+      "bg": "rgb(252 252 251)"
+    },
+    "gallery": [
+      {
+        "name": "false-losers",
+        "w": 1600,
+        "h": 754
+      },
+      {
+        "name": "relative-lift-coverage",
+        "w": 1600,
+        "h": 585
+      }
+    ]
+  }
+}

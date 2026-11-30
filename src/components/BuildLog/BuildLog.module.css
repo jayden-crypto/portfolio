@@ -1,0 +1,43 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: var(--s-8);
+  align-items: start;
+}
+.intro { font-size: var(--t-lead); line-height: 1.45; margin: var(--s-4) 0 var(--s-6); max-width: 40ch; }
+
+.stats { display: flex; gap: var(--s-6); margin-bottom: var(--s-6); }
+.stats dt { color: var(--text-2); font-size: var(--t-small); }
+.stats dd { margin: 0; font-size: var(--t-h3); font-weight: 620; font-variant-numeric: tabular-nums; }
+
+.timeline { display: grid; gap: var(--s-4); grid-row: span 2; }
+.frame img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--text) 30%, transparent);
+}
+.frame figcaption { margin-top: var(--s-3); color: var(--text-2); font-size: var(--t-small); }
+
+.scrub input {
+  width: 100%;
+  accent-color: var(--text);
+  height: 44px;
+  cursor: grab;
+}
+
+.commits { display: grid; gap: 0; font-size: var(--t-small); }
+.commits li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--text) 25%, transparent);
+}
+.commits time { color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; gap: var(--s-6); }
+}

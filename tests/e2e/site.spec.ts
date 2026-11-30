@@ -1,0 +1,90 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test } from "@playwright/test";
+
+test("home has no axe violations", async ({ page }) => {
+  await page.goto("/");
+  const r = await new AxeBuilder({ page }).analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});
+
+test("recruiter mode has no axe violations", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Skip the flight" }).click();
+  await page.waitForTimeout(400); // let color transitions finish
+  const r = await new AxeBuilder({ page }).analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});
+
+test("hero shows GitHub, LinkedIn and email before anything else, and no resume", async ({ page }) => {
+  await page.goto("/");
+  const hero = page.locator("#ground");
+  await expect(hero.getByRole("link", { name: "GitHub" })).toBeVisible();
+  await expect(hero.getByRole("link", { name: "LinkedIn" })).toBeVisible();
+  await expect(hero.getByRole("button", { name: /Copy email/ })).toBeVisible();
+  await expect(hero.getByText(/resume/i)).toHaveCount(0);
+});
+
+test("resume link downloads with a neutral file name", async ({ page }) => {
+  await page.goto("/");
+  const link = page.locator("#contact").getByRole("link", { name: "Download resume" });
+  await expect(link).toHaveAttribute("download", "Karanveer_Singh_Resume.pdf");
+  await expect(link).toHaveAttribute("href", "/resume.pdf");
+});
+
+test("case study opens from a card, is routed, and closes with Esc and Back", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#work").getByRole("link", { name: "Ghostwatch" }).click();
+  await expect(page).toHaveURL(/\/work\/ghostwatch$/);
+  const dialog = page.getByRole("dialog", { name: "Ghostwatch" });
+  await expect(dialog).toBeVisible();
+  const r = await new AxeBuilder({ page }).include('[role="dialog"]').analyze();
+  expect(r.violations.map((v) => v.id)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.locator("#work").getByRole("link", { name: "Ghostwatch" })).toBeFocused();
+
+  await page.locator("#work").getByRole("link", { name: "sametokens" }).click();
+  await expect(page.getByRole("dialog", { name: "sametokens" })).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("case study deep link opens directly", async ({ page }) => {
+  await page.goto("/work/dckm");
+  await expect(page.getByRole("dialog", { name: /DCKM/ })).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Research paper")).toBeVisible();
+});
+
+test("command palette: keyboard open, filter, copy email", async ({ page, context, browserName }, info) => {
+  test.skip(info.project.name === "mobile", "keyboard shortcut is a desktop affordance");
+  if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/");
+  await page.keyboard.press("ControlOrMeta+k");
+  const input = page.getByRole("combobox");
+  await expect(input).toBeFocused();
+  await input.fill("copy");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog", { name: "Jump to" }).getByText("Copied")).toBeVisible();
+  await input.fill("resume");
+  await expect(page.getByRole("option", { name: "Download resume" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog", { name: "Jump to" })).toBeHidden();
+});
+
+test("recruiter mode is remembered for the visit", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Skip the flight" }).click();
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-mode", "recruiter");
+  await expect(page.getByRole("button", { name: "Take the flight" })).toBeVisible();
+});
+
+test("site works with JavaScript off", async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false });
+  const page = await ctx.newPage();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "Karanveer Singh" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "framebreaker" })).toHaveAttribute("href", "/work/framebreaker");
+  await ctx.close();
+});

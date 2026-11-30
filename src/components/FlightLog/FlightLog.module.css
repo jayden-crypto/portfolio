@@ -1,0 +1,39 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--s-8);
+  align-items: start;
+}
+
+.intro h2 { margin-bottom: var(--s-5); }
+.bio { display: grid; gap: var(--s-4); font-size: var(--t-lead); line-height: 1.45; max-width: 40ch; }
+
+.subhead {
+  font-size: var(--t-body);
+  font-weight: 650;
+  letter-spacing: 0;
+  padding-bottom: var(--s-3);
+  border-bottom: 1.5px solid var(--text);
+}
+.subhead + * { margin-bottom: var(--s-7); }
+
+.row {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: var(--s-5);
+  padding: var(--s-5) 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--text) 28%, transparent);
+}
+.log .row:last-child { border-bottom: 0; }
+
+.when { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.role { font-weight: 620; margin-bottom: var(--s-1); }
+.org { font-weight: 620; }
+.note { font-weight: 400; color: var(--text-2); margin-bottom: var(--s-2); }
+.summary { color: var(--text-2); max-width: var(--measure); }
+.summary a { color: var(--text); }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; gap: var(--s-7); }
+  .row { grid-template-columns: 1fr; gap: var(--s-1); }
+}

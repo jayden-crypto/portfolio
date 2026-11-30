@@ -1,0 +1,39 @@
+import { Altimeter } from "@/components/Chrome/Altimeter";
+import { CommandPalette } from "@/components/Chrome/CommandPalette";
+import { TopBar } from "@/components/Chrome/TopBar";
+import { BuildLog } from "@/components/BuildLog/BuildLog";
+import { Contact } from "@/components/Contact/Contact";
+import { FlightController } from "@/components/FlightController";
+import { FlightLog } from "@/components/FlightLog/FlightLog";
+import { Hangar } from "@/components/Hangar/Hangar";
+import { Hero } from "@/components/Hero/Hero";
+import { Section } from "@/components/Section";
+import { Work } from "@/components/Work/Work";
+
+/** The whole flight. Semantic HTML first: everything here works with WebGL off. */
+export function Home({ initialSlug = null }: { initialSlug?: string | null }) {
+  return (
+    <>
+      <div id="shell">
+        <TopBar />
+        <main id="main">
+          <Hero />
+          {/* Takeoff: a stretch of open sky between the ground and the first waypoint. */}
+          <div id="takeoff" data-wp="takeoff" className="takeoff" aria-hidden="true" />
+          <FlightLog />
+          <Section id="work" labelledBy="work-title">
+            <div className="section__inner">
+              <Work initialSlug={initialSlug} />
+            </div>
+          </Section>
+          <Hangar />
+          <BuildLog />
+          <Contact />
+        </main>
+        <Altimeter />
+      </div>
+      <CommandPalette />
+      <FlightController />
+    </>
+  );
+}

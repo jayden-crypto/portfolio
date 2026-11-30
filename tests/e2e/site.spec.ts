@@ -108,30 +108,25 @@ test("flight mode: text takes the live theme color at altitude (paper on the hig
   expect(color).toBe("rgb(242, 238, 230)");
 });
 
-test("Work carousel in WebGL mode: keyboard rotates, Enter opens, Esc folds it home and returns focus", async ({ page }, info) => {
+test("Work particle index: rows activate on focus, Up/Down move, Enter opens, Esc returns focus", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "keyboard flow is covered on desktop");
   await page.goto("/?tier=high");
   await page.evaluate(() => window.scrollTo(0, document.getElementById("work")!.offsetTop));
-  const gl = await page
-    .waitForFunction(() => document.getElementById("work-cards")?.hasAttribute("data-gl"), null, { timeout: 20000 })
-    .then(() => true, () => false);
-  test.skip(!gl, "this browser couldn't start the WebGL stage");
-
-  const counter = page.locator("#work [aria-live='polite']");
+  const rows = page.locator("#work-cards > li");
   const first = page.locator("#work-cards a").first();
   await first.focus();
-  await page.keyboard.press("ArrowRight");
-  await expect(counter).toContainText("02");
+  await expect(rows.nth(0)).toHaveAttribute("data-active");
+  await page.keyboard.press("ArrowDown");
   await expect(page.locator("#work-cards a", { hasText: "Ghostwatch" })).toBeFocused();
-  // Scroll drives the turntable, so it has ends: Left from the first card stays on it; End goes to the last.
-  await page.keyboard.press("ArrowLeft");
-  await page.keyboard.press("ArrowLeft");
-  await expect(counter).toContainText("01");
+  await expect(rows.nth(1)).toHaveAttribute("data-active");
   await page.keyboard.press("End");
-  await expect(counter).toContainText("08");
+  await expect(rows.nth(7)).toHaveAttribute("data-active");
   await page.keyboard.press("Home");
-  await page.keyboard.press("ArrowRight");
-  await expect(counter).toContainText("02");
+  await page.keyboard.press("ArrowDown");
+  await expect(rows.nth(1)).toHaveAttribute("data-active");
+  // With the WebGL stage, the particle cloud takes over the image; scrolling is never pinned.
+  const gl = await page.waitForFunction(() => document.querySelector(".stage[data-ready]"), null, { timeout: 20000 }).then(() => true, () => false);
+  if (gl) await expect(page.locator("#work [class*=preview]")).toHaveCount(0, { timeout: 20000 });
 
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/work\/ghostwatch$/);
@@ -199,8 +194,8 @@ test.describe("prefers-reduced-motion", () => {
     await expect(page.locator("html")).not.toHaveClass(/flying/);
     await page.waitForTimeout(2000); // past the idle callback that would mount the stage
     await expect(page.locator(".stage")).toHaveCount(0);
-    // Work is the plain list; case studies open and close (as a quick fade).
-    await expect(page.locator("#work-cards")).not.toHaveAttribute("data-gl", "");
+    // Work is the plain list with the active project's image beside it; case studies open and close (as a quick fade).
+    await expect(page.locator("#work [class*=preview] img, #work [class*=preview] [class*=typePlate]")).toHaveCount(1);
     await page.locator("#work").getByRole("link", { name: "typeone" }).click();
     await expect(page.getByRole("dialog", { name: "typeone" })).toBeVisible();
     await page.keyboard.press("Escape");

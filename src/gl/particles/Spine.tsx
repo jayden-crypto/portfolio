@@ -29,6 +29,7 @@ import { spineShared } from "../hyperspace/shared";
 import { MAX_ZONES, trackTextZones, writeZones } from "../textZones";
 import { positionShader, renderFragment, renderVertex, velocityShader } from "./spine.glsl";
 import type { TargetsRequest, TargetsResponse } from "./targets.worker";
+import { buildProjectShape, type ProjectShape } from "./workTargets";
 
 /**
  * The particle spine: one GPGPU system for the whole page (512² high tier, 256² mid). It begins as the
@@ -242,6 +243,7 @@ export function Spine({ size }: { size: number }) {
     void projectColors(size).then((t) => {
       if (!alive) return t.dispose();
       tex = t;
+      baseColors.current = t;
       material.uniforms.uColors.value = t;
     });
     return () => {
@@ -251,6 +253,23 @@ export function Spine({ size }: { size: number }) {
   }, [material, size]);
 
   const st = useRef({ last: new Vector3(), init: false, center: new Vector3() });
+
+  // The particle index (Work): one shape per project, built on first use and cached for this aspect ratio.
+  // Wide screens only; on narrow ones the list has no open space beside it and the DOM shows the image.
+  const baseColors = useRef<DataTexture | null>(null);
+  const shapes = useRef({ map: new Map<number, ProjectShape | null>(), building: new Set<number>(), last: null as ProjectShape | null, alive: true });
+  useEffect(() => {
+    const sh = shapes.current;
+    sh.alive = true;
+    return () => {
+      sh.alive = false;
+      sh.map.forEach((v) => { v?.pos.dispose(); v?.col.dispose(); });
+      sh.map.clear();
+      sh.building.clear();
+      sh.last = null;
+      useFlight.setState({ workGL: false });
+    };
+  }, [size, view.width, view.height]);
 
   useFrame((state, delta) => {
     if (!sim) return;
@@ -280,8 +299,28 @@ export function Spine({ size }: { size: number }) {
     v.uTime.value = state.clock.elapsedTime;
     v.uDt.value = p.uDt.value = dt;
     v.uDronePhase.value = p.uDronePhase.value = dronePhase;
-    v.uTargetA.value = sim.targets[i];
-    v.uTargetB.value = sim.targets[i + 1];
+    // Work's target is the active project's shape (once built); every other waypoint keeps its emblem.
+    const wide = view.width > 860;
+    const sh = shapes.current;
+    let shape: ProjectShape | null = null;
+    if (wide && Math.abs(f.flightIndex - 3) < 1.6) {
+      const idx = f.workIndex;
+      const got = sh.map.get(idx);
+      if (got === undefined && !sh.building.has(idx)) {
+        sh.building.add(idx);
+        void buildProjectShape(PROJECTS[idx], idx, size, view.width / view.height).then((built) => {
+          if (!sh.alive) return void (built?.pos.dispose(), built?.col.dispose());
+          sh.map.set(idx, built);
+          sh.building.delete(idx);
+          if (built && !useFlight.getState().workGL) useFlight.setState({ workGL: true });
+        });
+      }
+      if (got) sh.last = got;
+      shape = got ?? sh.last;
+    }
+    if (!wide && f.workGL) useFlight.setState({ workGL: false });
+    v.uTargetA.value = i === 3 && shape ? shape.pos : sim.targets[i];
+    v.uTargetB.value = i + 1 === 3 && shape ? shape.pos : sim.targets[i + 1];
     v.uMorph.value = morph;
     v.uFreedom.value = freedom;
     spineShared.i = i;
@@ -308,6 +347,9 @@ export function Spine({ size }: { size: number }) {
     // Colour: a faint tint of the work everywhere, the full colours when the spine docks at Work.
     const atWork = Math.max(0, 1 - Math.abs(f.flightIndex - 3) * 1.6);
     m.uColorMix.value = dronePhase ? 0.15 : 0.3 + 0.7 * atWork;
+    // At Work the cloud *is* the project's image: its own colours, and bright enough to read.
+    m.uColors.value = shape && atWork > 0.3 ? shape.col : (baseColors.current ?? placeholderColors);
+    if (shape) m.uIntensity.value *= 1 + 2.4 * atWork;
     // Near the drone the particles are only ~3 units from the lens: draw them bigger there.
     m.uSize.value = (size >= 512 ? 0.16 : 0.24) * (dronePhase ? 2.6 : 1);
     const dpr = state.gl.getPixelRatio();

@@ -11,11 +11,8 @@ import { WAYPOINTS, altitudeAt, flightIndexAt, type WaypointId } from "./waypoin
 gsap.registerPlugin(ScrollTrigger);
 
 let lenis: Lenis | null = null;
-// `holdUntil`: while goToWork's scroll runs, the index stays on the requested card. A time limit, not just
-// onComplete, because a user scroll interrupts Lenis's scrollTo and its onComplete never fires.
 const SCROLL_TIMELINE = typeof CSS !== "undefined" && CSS.supports("animation-timeline: scroll()");
 
-const work = { top: 0, span: 1, n: 0, holdUntil: 0 };
 
 export type FlightHandle = { destroy: () => void };
 
@@ -31,17 +28,7 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
   );
 
   let anchors: { scroll: number; altitude: number }[] = [];
-  // Work pin: while the WebGL turntable is up, the Work section is tall and its content sticky, and the
-  // scroll position through it *is* the turntable angle (see goToWork for the other controls).
-  const workEl = document.getElementById("work");
-  const measureWork = () => {
-    const n = document.querySelectorAll("#work-cards > li").length;
-    work.top = workEl?.offsetTop ?? 0;
-    work.span = Math.max(1, (workEl?.offsetHeight ?? 0) - innerHeight);
-    work.n = n;
-  };
   const measure = () => {
-    measureWork();
     anchors = sections.map(({ w, el }) => ({ scroll: Math.max(0, el.offsetTop - innerHeight * 0.15), altitude: w.altitude }));
     anchors[0].scroll = 0;
     // The last section docks when the page bottoms out.
@@ -92,13 +79,6 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
     const target = smooth ? Math.min(1, Math.abs(v) / 2600) : 0;
     const throttle = s.throttle + (target - s.throttle) * (target > s.throttle ? 0.18 : 0.06);
     const flightIndex = flightIndexAt(y, anchors);
-    if (s.workGL && work.n > 1) {
-      const ws = Math.min(1, Math.max(0, (y - work.top) / work.span)) * (work.n - 1);
-      if (Math.abs(ws - s.workScroll) > 1e-4) useFlight.setState({ workScroll: ws });
-      // Hysteresis: switch the readout only once the next card is clearly in front (no flicker at the halfway
-      // point, and the words don't run ahead of the card).
-      if (Math.abs(ws - s.workIndex) > 0.6 && performance.now() > work.holdUntil) useFlight.setState({ workIndex: Math.round(ws) });
-    }
     useFlight.setState({
       altitude,
       scrollY: y,
@@ -162,32 +142,6 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
       heroName?.style.removeProperty("--lift");
     },
   };
-}
-
-/** Re-measure the Work pin (call after it gains or loses its pinned height). */
-export function refreshWork() {
-  ScrollTrigger.refresh();
-}
-
-/**
- * Bring Work card i to the front. While scroll drives the turntable, that means scrolling to card i's
- * position in the pinned section (so scroll stays the single source of truth); otherwise it just sets it.
- */
-export function goToWork(i: number) {
-  const s = useFlight.getState();
-  const n = work.n || 1;
-  const idx = Math.max(0, Math.min(n - 1, i));
-  if (lenis && s.workGL && n > 1) {
-    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    work.holdUntil = performance.now() + (reduce ? 100 : 1100);
-    useFlight.setState({ workIndex: idx });
-    lenis.scrollTo(work.top + (idx / (n - 1)) * work.span, {
-      duration: reduce ? 0 : 0.9,
-      easing: (t) => 1 - Math.pow(1 - t, 3),
-      onComplete: () => (work.holdUntil = 0),
-    });
-  } else useFlight.setState({ workIndex: idx });
-  return idx;
 }
 
 // Only the Launch button and Contact in the altimeter/palette jump; scrolling never does (no scroll-jacking).

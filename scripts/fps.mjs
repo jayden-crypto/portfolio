@@ -91,22 +91,17 @@ for (const run of RUNS) {
     results.push(row("hero, fluid active", await take(), "pointer sweeps"));
   }
 
-  // 2) Work: scroll to the carousel and spin it with drags (bend + chromatic aberration + springs).
+  // 2) Work: the particle index. Hover through the rows so the cloud re-forms into each project in turn.
   if (await page.evaluate(() => { const w = document.getElementById("work"); if (w) window.scrollTo(0, w.offsetTop); return !!w; })) {
-    const ready = await page.waitForFunction(() => document.getElementById("work-cards")?.hasAttribute("data-gl"), null, { timeout: 8000 }).then(() => true, () => false);
-    const box = ready ? await page.locator("#work-cards").boundingBox() : null;
-    if (box) {
-      await page.waitForTimeout(800);
+    const rows = page.locator("#work-cards > li");
+    if (await rows.count()) {
+      await page.waitForTimeout(1500);
       await take();
-      const cy = box.y + box.height / 2;
       for (let k = 0; k < 4; k++) {
-        await page.mouse.move(box.x + box.width * 0.8, cy);
-        await page.mouse.down();
-        for (let i = 0; i <= 10; i++) { await page.mouse.move(box.x + box.width * (0.8 - i * 0.06), cy); await page.waitForTimeout(16); }
-        await page.mouse.up();
+        await rows.nth(k * 2).hover();
         await page.waitForTimeout(700);
       }
-      results.push(row("work carousel, spinning", await take(), "4 flicks"));
+      results.push(row("work particle index, re-forming", await take(), "4 rows"));
     }
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(1200);

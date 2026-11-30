@@ -8,7 +8,6 @@ import { activity } from "./activity";
 import { Clouds } from "./clouds/Clouds";
 import { Drone } from "./drone/Drone";
 import { Spine } from "./particles/Spine";
-import { Carousel } from "./work/Carousel";
 import { makeHyperPost } from "./hyperspace/post";
 import { Streaks } from "./hyperspace/Streaks";
 import { HeroLayer } from "./hero/HeroLayer";
@@ -53,7 +52,6 @@ export default function Stage({ tier }: { tier: StageTier }) {
         <Clouds count={q.clouds} />
         <Drone />
         <Spine size={q.particles} />
-        <Carousel textureScale={q.cardTexture} />
         <HangarMount />
         <Streaks count={q.streaks} />
         <HeroLayer fluid={q.fluid} />

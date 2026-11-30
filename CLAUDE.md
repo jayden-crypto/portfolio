@@ -52,7 +52,7 @@ node scripts/serve.mjs 4192 --prod     # serve out/ like Vercel (gzip, immutable
 - **One `<Canvas>`, one WebGL context**, fixed behind the DOM, `aria-hidden`, lazy-loaded after first paint. The `gl/` folder must never be imported by the initial bundle. Tier detection (`src/gl/detect.ts`) is its own small chunk; the stage chunk is fetched only for high/mid. Software renderers (SwiftShader, llvmpipe…) get the low tier.
 - **Portrait:** the DOM `<img>` uses the generated `me-{480,800,1200}.{avif,webp}` (`scripts/portrait.mjs`, run by `npm run depth` and prebuild); the WebGL layer loads `img.currentSrc`, so there's one download.
 - **The DOM is the truth.** Every section is semantic HTML with real content, and the site is fully usable with WebGL off, in recruiter mode and under reduced motion. GL is the presentation layer.
-- **Work cards** are GL planes (faces drawn with Canvas 2D in the page font, `src/gl/work/faces.ts`) laid out over the DOM list's box. The DOM list stays as the invisible, focusable mirror (`#work-cards[data-gl]`): same links, same order, one shared `workIndex` in the store. GL↔DOM go through `src/lib/workBridge.ts` (no three.js; initial bundle). Every carousel interaction must also work in list mode (low tier, recruiter, reduced motion).
+- **Work is a particle index** (`src/components/Work/Work.tsx`): a DOM list of real links; pointing at or focusing a row sets `workIndex`. On wide screens with the stage up, the spine's Work target becomes that project's image (`src/gl/particles/workTargets.ts`: built lazily per project, coloured from the image; image-less projects form their name), and `workGL` turns on. Without it (low tier, recruiter, reduced motion), the right column shows the plate. Up/Down/Home/End move between rows. Nothing pins or takes over scrolling.
 - **Shaders** live in `*.glsl.ts` files as `/* glsl */` template strings.
 - **Pure math** (`pid.ts`, `quad.ts`, `color.ts`, `altitude.ts`, `waypoints.ts`) has no three or React imports and is unit-tested.
 - **The hangar controller is tested in physics, not just in isolation.** `tests/pid.test.ts` flies `QuadController` in `@dimforge/rapier3d-compat` (the same build the site loads), applying forces exactly as `src/gl/hangar/HangarScene.tsx` does: hover, knock recovery, upside-down and on-its-side recovery (turtle mode), and visible oscillation when detuned. Change the controller or its force application only with those tests passing.
@@ -85,9 +85,9 @@ node scripts/serve.mjs 4192 --prod     # serve out/ like Vercel (gzip, immutable
 ## Visual rules
 
 - **Night flight (Phase 9, approved by the user; overrides the brief's golden-hour palette):** a near-black sky by altitude (`src/lib/altitude.ts`), paper text everywhere, one ember accent `#FF5A1F`. The sky's glow is clamped to `GLOW_CEILING` in the shader, and tests check text against it. Nav-light red `#FF3B30` and green `#30D158` are tiny state indicators only. Space is true `#000000`.
+- **Signature moments (and nothing else moves):** the fuzz-in name on load, the drone take-off into particles, the particle index at Work, and the HANGAR word as the physics floor (`HangarScene`; the DOM heading is visually hidden while it's up). The hero meta row shows Patiala's time (`LocalTime`).
 - **Motion (Emil Kowalski / Taste rules, adopted after the audit):** one or two scroll moments, no tilt, no overshoot on UI. Hover 150 ms ease, gated by `(hover: hover) and (pointer: fine)`; press `scale(0.97)` in 120 ms. Reduced motion keeps short fades and colour changes, removes movement. No auto-playing effect on the portrait.
 - **Type roles:** Bricolage condensed uppercase for the name and h2s; `.serif` (Instrument Serif italic, accent) for one word at most per heading; `.mono` (Geist Mono) only for instrument labels: waypoint eyebrows, indexes, the altimeter. Mono labels are now allowed, as an exception to the content rules below.
-- **Work pin:** with GL up, `#work[data-pin]` is tall and the turntable angle comes from scroll (`src/lib/scroll.ts`). Every control goes through `goToWork(i)`; never set `workIndex` directly in GL mode. Sticky containers carry `data-sticky-pin` so text zones resolve their position.
 - **AA contrast at every altitude**, enforced by `tests/altitude.contrast.test.ts`. Never weaken that test to make a palette change pass.
 - Spend boldness in one place: the flight and particle spine. Layout and type stay calm and aligned. Content docks; it doesn't fade-and-slide-up.
 - All motion has a reduced-motion path (crossfades ≤ 150 ms). Visible focus states everywhere.
@@ -103,10 +103,10 @@ node scripts/serve.mjs 4192 --prod     # serve out/ like Vercel (gzip, immutable
 **Tiers**
 - High: 512² particles, full post.
 - Mid: 256² particles, quarter-resolution fluid, lighter post.
-- Low or `prefers-reduced-motion`: no flythrough or particles. Static gradients per section, carousel becomes a horizontal list. Still a complete site.
+- Low or `prefers-reduced-motion`: no flythrough or particles. Static gradients per section, Work shows the active project's plate instead of particles. Still a complete site.
 
 **Accessibility**
-- Keyboard and screen reader work with WebGL off. Carousel responds to arrow keys; Esc closes overlays. Lighthouse a11y score 100.
+- Keyboard and screen reader work with WebGL off. The Work list responds to Up/Down; Esc closes overlays. Lighthouse a11y score 100.
 - Recruiter mode ("Skip the flight") is remembered for the visit.
 
 **SEO**

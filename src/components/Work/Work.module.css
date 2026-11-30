@@ -1,51 +1,60 @@
-.head {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--s-5);
-  flex-wrap: wrap;
-  margin-bottom: var(--s-6);
-}
-.controls { display: flex; align-items: center; gap: var(--s-3); }
-.controls :global(.btn):disabled { opacity: 0.4; cursor: default; transform: none; }
-.count { min-width: 5.5ch; text-align: center; font-variant-numeric: tabular-nums; color: var(--text-2); }
-
-.list {
+/* Work: the particle index. A list on the left; the active project's image (particles with WebGL, the
+   plate without) in the open space on the right. Calm: no pin, no carousel, nothing moves with scroll. */
+.layout {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: min(84vw, 380px);
-  gap: var(--s-5);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--gutter);
-  padding: var(--s-2) var(--gutter) var(--s-6);
-  margin-inline: calc(var(--gutter) * -1);
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklab, var(--text) 40%, transparent) transparent;
+  grid-template-columns: minmax(320px, 44%) 1fr;
+  gap: var(--s-7);
+  align-items: start;
 }
-.item { scroll-snap-align: start; display: flex; }
+.side { display: grid; gap: var(--s-5); }
 
-/* Cards are physical objects: dark stock with a visible edge, paper text (AA at any altitude). */
-.card {
+.index { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.row { border-bottom: 1px solid var(--line); }
+.row article {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  background: #141010;
-  color: var(--paper);
-  border-radius: var(--radius-card);
-  box-shadow:
-    0 0 0 1px #2a2420,
-    0 2px 0 0 #2a2420,
-    0 3px 0 0 #c4bba9;
-  transition: transform 200ms var(--ease-out);
+  display: grid;
+  grid-template-columns: 2.6rem 1fr auto;
+  grid-template-areas: "num name kind" ". line line";
+  column-gap: var(--s-3);
+  row-gap: 2px;
+  padding: var(--s-3) 0;
 }
-@media (hover: hover) and (pointer: fine) {
-  .card:hover { transform: translateY(-2px); }
+.num { grid-area: num; padding-top: 0.45em; transition: color 150ms ease; }
+.name {
+  grid-area: name;
+  font-size: clamp(1.6rem, 2.4vw, 2.3rem);
+  line-height: 0.95;
+  font-weight: 780;
+  font-stretch: 75%;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  color: var(--text-2);
+  transition: color 150ms ease;
 }
-.card:has(.stretched:focus-visible) { outline: 2px solid var(--text); outline-offset: 4px; }
+.kind { grid-area: kind; align-self: center; color: var(--accent); }
+.line {
+  grid-area: line;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  max-width: 52ch;
+  display: none;
+}
+/* The whole row is the link (stretched), so a pointer anywhere on it activates and opens. */
+.link { text-decoration: none; color: inherit; }
+.link::after { content: ""; position: absolute; inset: 0; }
+.link:focus-visible { outline: none; }
+.row:has(.link:focus-visible) article { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
 
+.row[data-active] .name, .row[data-active] .num { color: var(--text); }
+.row[data-active] .line { display: block; }
+
+/* Without WebGL: the active project's plate, crossfading in on change. */
+.view { position: sticky; top: 18vh; min-height: 1px; }
+.preview { transition: opacity 180ms var(--ease-out); @starting-style { opacity: 0; } }
+.preview .plate { margin: 0; }
+
+/* The 4:3 visual: a matted chart plate, or a typographic plate for image-less projects. */
 .plate {
   position: relative;
   aspect-ratio: 4 / 3;
@@ -80,69 +89,8 @@
   color: #bdb6aa;
 }
 
-.body { padding: var(--s-4) var(--s-5) var(--s-5); display: grid; gap: var(--s-2); }
-.kind { font-family: var(--f-mono); font-size: 0.75rem; text-transform: uppercase; color: var(--accent); }
-.title { font-size: 1.6rem; line-height: 1; font-weight: 780; font-stretch: 75%; text-transform: uppercase; }
-.stretched { text-decoration: none; }
-.stretched::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.stretched:focus-visible { outline: none; }
-.line { color: #c7c0ba; font-size: 0.9875rem; line-height: 1.5; }
-
-/* GL mode: the WebGL cylinder draws the cards. The list keeps its box (it's the cylinder's stage and
-   takes the drag) and its links (keyboard + screen readers), but paints nothing. */
-.list[data-gl] {
-  overflow: hidden;
-  scroll-snap-type: none;
-  touch-action: pan-y;
-  cursor: grab;
-  user-select: none;
-  -webkit-user-select: none;
-}
-.list[data-gl]:active { cursor: grabbing; }
-.list[data-gl] .item { opacity: 0; pointer-events: none; }
-.list[data-gl] .card:has(.stretched:focus-visible) { outline: none; }
-
-/* ── GL mode: pinned. The section is tall (globals.css); this sticks while scroll turns the turntable. ── */
-.pinned {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  display: grid;
-  grid-template-columns: minmax(300px, 34%) minmax(0, 1fr);
-  align-items: center;
-  gap: var(--s-6);
-}
-.pinned .list { height: min(78svh, 720px); margin: 0; padding: 0; }
-
-.readout { display: grid; gap: var(--s-5); align-content: center; }
-.now { display: grid; gap: var(--s-3); min-height: 15rem; }
-.nowIndex { display: flex; gap: var(--s-3); align-items: baseline; }
-.nowNum { color: var(--text); font-size: 0.95rem; }
-.nowKind { color: var(--accent); }
-.nowName {
-  font-size: clamp(2.4rem, 4.4vw, 4.6rem);
-  line-height: 0.88;
-  font-weight: 800;
-  font-stretch: 75%;
-  text-transform: uppercase;
-  letter-spacing: -0.015em;
-  overflow-wrap: anywhere;
-  /* Entry only, interruptible: a short fade-up when the title changes (it's keyed by slug, so each card's
-     title mounts fresh). A keyframe restarted on every change and left titles half-faded on fast scrolls. */
-  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
-  @starting-style { opacity: 0; transform: translateY(0.2em); }
-}
-.nowLine { color: var(--text-2); max-width: 44ch; }
-.nowStack { line-height: 1.7; }
-.nowActions { display: flex; flex-wrap: wrap; gap: var(--s-3); }
-.nowActions :global(.btn):disabled { opacity: 0.35; cursor: default; transform: none; }
-.hint { opacity: 0.8; }
-
 @media (max-width: 860px) {
-  /* Bottom padding clears the altimeter. */
-  .pinned { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); align-items: stretch; padding-block: var(--s-8) 72px; gap: var(--s-4); }
-  .pinned .list { height: auto; min-height: 0; }
-  .now { min-height: 0; }
-  .nowLine, .hint { display: none; }
-  .nowName { font-size: 2.6rem; }
+  .layout { grid-template-columns: 1fr; gap: var(--s-5); }
+  .view { display: none; } /* phones: no open space beside the list; the active row shows its line */
+  .typeWord { font-size: 4.5rem; }
 }

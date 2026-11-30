@@ -2,8 +2,9 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Project } from "@/content/projects";
 import { lockScroll } from "@/lib/scroll";
-import { type Rect, workBridge } from "@/lib/workBridge";
 import s from "./CaseStudy.module.css";
+
+export type Rect = { left: number; top: number; width: number; height: number };
 
 const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -14,8 +15,8 @@ const insetOf = (r: Rect, radius: number) =>
 
 /**
  * Case-study dialog.
- * Open: the panel expands from the card's exact screen rect to full screen (clip-path, FLIP-style).
- * Close: the WebGL genie folds it back into the card's slot; without GL, the clip-path runs in reverse;
+ * Open: the panel expands from the row's exact screen rect to full screen (clip-path, FLIP-style).
+ * Close: the clip-path runs in reverse into the row;
  * under reduced motion both are a short crossfade. Closing is requested by the parent (`closing`), and
  * `onExited` fires once the panel has gone home.
  */
@@ -53,7 +54,7 @@ export function CaseStudy({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Close: genie (GL), reverse clip-path (list), or crossfade (reduced motion).
+  // Close: reverse clip-path into the row, or a crossfade (reduced motion).
   useEffect(() => {
     if (!closing) return;
     const el = ref.current;
@@ -68,8 +69,6 @@ export function CaseStudy({
     const to = target();
     if (reduced() || !to) {
       el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: "forwards" }).finished.then(finish, finish);
-    } else if (workBridge.active && workBridge.genie) {
-      workBridge.genie(el, to).then(finish, finish);
     } else {
       el.animate([{ clipPath: "inset(0px 0px 0px 0px round 0px)" }, { clipPath: insetOf(to, 10) }], {
         duration: 460,

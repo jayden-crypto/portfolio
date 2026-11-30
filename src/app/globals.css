@@ -221,8 +221,6 @@ html[data-hyper] #main,
 html[data-hyper] nav[aria-label="Waypoints"] { opacity: 0; transition: opacity 280ms var(--ease-out); pointer-events: none; }
 
 /* Work pinned (GL turntable): the section is tall and its content sticks; scroll through it turns the turntable. */
-html.flying #work[data-pin] { height: calc(100svh + 7 * 55svh); padding-block: 0 !important; }
-html.flying #work[data-pin] > .section__inner { height: 100%; max-width: none; }
 
 /* Flight mode: sections are waypoints with sky between them. */
 html.flying .section:not(.section--ground):not(.section--contact) { padding-block: 10vh; }

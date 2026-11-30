@@ -1,0 +1,169 @@
+// Card faces for the WebGL cylinder, drawn with Canvas 2D in the page's own (already loaded) font.
+// Front: the 4:3 plate, the name, the one-line outcome. Back: the stack, my role, where the link goes.
+// Mirrors the DOM card's design: paper stock, ink text, a visible edge.
+import type { Project } from "@/content/projects";
+
+export const CARD_W = 380;
+export const CARD_H = 470;
+const PAD = 10;
+const INK = "#15110D", PAPER = "#F5F1EA", MUTED = "#4A4036", KIND = "#6A5A48", EDGE = "#C4BBA9";
+
+const images = new Map<string, Promise<HTMLImageElement | null>>();
+function image(src: string) {
+  let p = images.get(src);
+  if (!p) {
+    p = new Promise((ok) => {
+      const img = new Image();
+      img.decoding = "async";
+      img.onload = () => ok(img);
+      img.onerror = () => ok(null);
+      img.src = src;
+    });
+    images.set(src, p);
+  }
+  return p;
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, r);
+}
+
+/** Greedy word wrap. Returns the lines actually drawn (stops at maxLines, ellipsising the last). */
+function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxW: number, lineH: number, maxLines: number) {
+  const words = text.split(/\s+/);
+  const lines: string[] = [];
+  let line = "";
+  for (const w of words) {
+    const test = line ? `${line} ${w}` : w;
+    if (ctx.measureText(test).width > maxW && line) {
+      lines.push(line);
+      line = w;
+    } else line = test;
+  }
+  if (line) lines.push(line);
+  if (lines.length > maxLines) {
+    lines.length = maxLines;
+    let last = lines[maxLines - 1];
+    while (ctx.measureText(`${last}…`).width > maxW && last.includes(" ")) last = last.slice(0, last.lastIndexOf(" "));
+    lines[maxLines - 1] = `${last}…`;
+  }
+  lines.forEach((l, i) => ctx.fillText(l, x, y + i * lineH));
+  return lines.length;
+}
+
+function canvas(scale: number) {
+  const c = document.createElement("canvas");
+  c.width = Math.round(CARD_W * scale);
+  c.height = Math.round(CARD_H * scale);
+  const ctx = c.getContext("2d")!;
+  ctx.scale(scale, scale);
+  return { c, ctx };
+}
+
+function stock(ctx: CanvasRenderingContext2D, fill: string) {
+  // The card's visible edge: three stacked strokes at the bottom, like the DOM card's box-shadow.
+  ctx.fillStyle = EDGE;
+  roundRect(ctx, 0, 3, CARD_W, CARD_H - 3, 10);
+  ctx.fill();
+  ctx.fillStyle = fill;
+  roundRect(ctx, 0, 0, CARD_W, CARD_H - 3, 10);
+  ctx.fill();
+}
+
+export async function drawFront(p: Project, family: string, scale: number) {
+  const { c, ctx } = canvas(scale);
+  stock(ctx, PAPER);
+  const plateW = CARD_W - PAD * 2, plateH = (plateW * 3) / 4;
+  ctx.save();
+  roundRect(ctx, PAD, PAD, plateW, plateH, 6);
+  ctx.clip();
+  if (p.plate) {
+    const img = await image(`${p.plate.src}.webp`);
+    ctx.fillStyle = p.plate.bg;
+    ctx.fillRect(PAD, PAD, plateW, plateH);
+    if (img) ctx.drawImage(img, PAD, PAD, plateW, plateH);
+  } else {
+    // Typographic plate, as in the DOM: the name cropped at the edge, the first four stack items.
+    ctx.fillStyle = INK;
+    ctx.fillRect(PAD, PAD, plateW, plateH);
+    ctx.fillStyle = PAPER;
+    ctx.font = `760 120px ${family}`;
+    (ctx as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = "condensed";
+    ctx.textBaseline = "top";
+    ctx.fillText(p.name.split(":")[0], PAD + 12, PAD + 14);
+    ctx.font = `450 14px ${family}`;
+    (ctx as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = "normal";
+    ctx.fillStyle = "#BDB6AA";
+    p.stack.slice(0, 4).forEach((t, i) => ctx.fillText(t, PAD + 18, PAD + plateH - 92 + i * 20));
+  }
+  ctx.restore();
+
+  ctx.textBaseline = "alphabetic";
+  let y = PAD + plateH + 34;
+  if (p.kind) {
+    ctx.fillStyle = KIND;
+    ctx.font = `600 14px ${family}`;
+    ctx.fillText(p.kind, 24, y - 6);
+    y += 18;
+  }
+  ctx.fillStyle = INK;
+  ctx.font = `640 22px ${family}`;
+  const titleLines = wrapText(ctx, p.name, 24, y, CARD_W - 48, 26, 2);
+  y += titleLines * 26 + 6;
+  ctx.fillStyle = MUTED;
+  ctx.font = `400 15.5px ${family}`;
+  wrapText(ctx, p.card, 24, y, CARD_W - 48, 23, Math.max(2, Math.floor((CARD_H - 20 - y) / 23)));
+  return c;
+}
+
+export function drawBack(p: Project, family: string, scale: number) {
+  const { c, ctx } = canvas(scale);
+  stock(ctx, INK);
+  ctx.fillStyle = PAPER;
+  ctx.textBaseline = "alphabetic";
+  ctx.font = `640 24px ${family}`;
+  let y = 52;
+  y += wrapText(ctx, p.name, 28, y, CARD_W - 56, 28, 2) * 28 + 18;
+
+  const label = (t: string) => {
+    ctx.fillStyle = "#A7A097";
+    ctx.font = `600 14px ${family}`;
+    ctx.fillText(t, 28, y);
+    y += 26;
+  };
+  if (p.role) {
+    label("Role");
+    ctx.fillStyle = PAPER;
+    ctx.font = `450 17px ${family}`;
+    ctx.fillText(p.role, 28, y);
+    y += 40;
+  }
+  label("Stack");
+  ctx.fillStyle = PAPER;
+  ctx.font = `450 16px ${family}`;
+  // Stack as a flowing list of plain items, wrapped to the card.
+  let x = 28;
+  const maxX = CARD_W - 28;
+  for (const t of p.stack) {
+    const w = ctx.measureText(t).width;
+    if (x + w > maxX && x > 28) {
+      x = 28;
+      y += 26;
+    }
+    if (y > CARD_H - 110) break;
+    ctx.fillText(t, x, y);
+    x += w + 18;
+  }
+  y += 44;
+  if (p.link && y < CARD_H - 70) {
+    label("Link");
+    ctx.fillStyle = PAPER;
+    ctx.font = `450 16px ${family}`;
+    ctx.fillText(p.link.href.replace(/^https?:\/\//, ""), 28, y);
+  }
+  ctx.fillStyle = "#A7A097";
+  ctx.font = `500 15px ${family}`;
+  ctx.fillText("Click or press Enter to read the case study", 28, CARD_H - 34);
+  return c;
+}

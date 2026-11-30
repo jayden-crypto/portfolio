@@ -5,11 +5,11 @@ import type { FluidOptions } from "./hero/fluid";
 
 export type StageTier = Exclude<Tier, "low">;
 
-export const TIERS: Record<StageTier, { dpr: [number, number]; clouds: number; stars: number; fluid: FluidOptions; particles: number }> = {
+export const TIERS: Record<StageTier, { dpr: [number, number]; clouds: number; stars: number; fluid: FluidOptions; particles: number; cardTexture: number }> = {
   // particles: side of the GPGPU texture (512² ≈ 262k particles, 256² ≈ 65k).
-  high: { dpr: [1, 2], clouds: 150, stars: 1800, fluid: { simRes: 128, dyeRes: 512, iterations: 20 }, particles: 512 },
+  high: { dpr: [1, 2], clouds: 150, stars: 1800, fluid: { simRes: 128, dyeRes: 512, iterations: 20 }, particles: 512, cardTexture: 2 },
   // Mid: fluid at quarter resolution (half per axis), fewer pressure iterations.
-  mid: { dpr: [1, 1.5], clouds: 70, stars: 900, fluid: { simRes: 64, dyeRes: 256, iterations: 12 }, particles: 256 },
+  mid: { dpr: [1, 1.5], clouds: 70, stars: 900, fluid: { simRes: 64, dyeRes: 256, iterations: 12 }, particles: 256, cardTexture: 1.25 },
 };
 
 export async function detectTier(): Promise<Tier> {

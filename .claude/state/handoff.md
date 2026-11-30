@@ -1,9 +1,10 @@
 # Handoff: Altitude portfolio (verify state with `git log --oneline -5` and `git status`)
-- Phases 0–4 shipped (Phase 4: procedural drone, tip-inward dissolve, GPGPU particle spine, emblems). Next: Phase 5, Work carousel (cylinder, flip, clip-path open, genie close).
-- Perf after Phase 4 (verify with `npm run build && npm run fps`): desktop flight p95 ~2.1 ms, Android proxy ~3.6 ms; GL ≤ 1.7 ms.
+- Phases 0–5 shipped (Phase 5: WebGL cylinder carousel, spring flip, bend + CA, clip-path open, genie close). Next: Phase 6, Hangar (Rapier playground + PID drone).
+- Perf after Phase 5 (verify with `npm run build && npm run fps`): carousel spinning p95 ~1.2 ms, desktop flight ~3.8 ms, Android proxy ~1.7 ms.
 - Watch: #shell must keep `color: var(--text)` (body sits above it); the e2e test "live theme color" guards this.
-- Next step: Phase 5. The work-section turntable emblem sits low (camera-space y −4.2); keep the GL card cylinder above it. Genie layering risk in PLAN.md §14.
+- Next step: Phase 6. Rapier WASM (~700 KB) must lazy-load near the hangar; initial JS is 196 KB of 200 KB, so nothing new in the initial bundle.
 - Decided: WebGL2 + GLSL, not WebGPU (pmndrs postprocessing is WebGL-only). CSS Modules, no Tailwind.
+- Fixed: R3F `advance()` takes seconds; it was given ms until Phase 5 (all sims ran at the dt clamp). Re-tune anything against real-speed screenshots.
 - Decided: fps is measured as frame cost (`?probe` + gl.finish, now split GL/style/layout), because headless has no vsync.
 - Decided: GL may only move luminance away from the text color (`sky.away`). Additive particles also fade inside text zones under paper text; emblems sit in open space.
 - Resume is low-key by the user's choice: Contact link and Cmd+K only, never the hero.

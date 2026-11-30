@@ -99,3 +99,34 @@ test("flight mode: text takes the live theme color at altitude (paper on the hig
   const color = await page.locator("#hangar-title").evaluate((el) => getComputedStyle(el).color);
   expect(color).toBe("rgb(245, 241, 234)");
 });
+
+test("Work carousel in WebGL mode: keyboard rotates, Enter opens, Esc folds it home and returns focus", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "keyboard flow is covered on desktop");
+  await page.goto("/?tier=high");
+  await page.evaluate(() => window.scrollTo(0, document.getElementById("work")!.offsetTop));
+  const gl = await page
+    .waitForFunction(() => document.getElementById("work-cards")?.hasAttribute("data-gl"), null, { timeout: 20000 })
+    .then(() => true, () => false);
+  test.skip(!gl, "this browser couldn't start the WebGL stage");
+
+  const counter = page.locator("#work [aria-live='polite']");
+  const first = page.locator("#work-cards a").first();
+  await first.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(counter).toHaveText("2 of 8");
+  await expect(page.locator("#work-cards a", { hasText: "Ghostwatch" })).toBeFocused();
+  // Wraps around: the cylinder has no ends.
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await expect(counter).toHaveText("8 of 8");
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/work\/ghostwatch$/);
+  await expect(page.getByRole("dialog", { name: "Ghostwatch" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 5000 });
+  await expect(page).not.toHaveURL(/\/work\//); // Back restores the previous URL (here with ?tier=high)
+  await expect(page.locator("#work-cards a", { hasText: "Ghostwatch" })).toBeFocused();
+});

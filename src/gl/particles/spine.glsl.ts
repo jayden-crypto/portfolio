@@ -47,7 +47,11 @@ export const velocityShader = /* glsl */ `
       // Still part of the drone: no motion of its own.
       if (d.w >= uDissolve) { gl_FragColor = vec4(0.0); return; }
       // Born at the burning edge: a kick outward from the hub, then lift and swirl.
-      if (p.w < 0.02) v.xyz = normalize(p.xyz - uDroneCenter + 1e-4) * uDroneScale * (1.5 + 2.5 * seed);
+      if (p.w < 0.02) {
+        // Outward from the hub plus a random direction per particle, so a straight arm doesn't leave as a bar.
+        vec3 rnd = normalize(vec3(hash(uv + 0.11), hash(uv + 0.37), hash(uv + 0.73)) - 0.5 + 1e-4);
+        v.xyz = (normalize(p.xyz - uDroneCenter + 1e-4) * (1.2 + 2.0 * seed) + rnd * (1.0 + 2.2 * hash(uv + 0.91))) * uDroneScale;
+      }
       vec3 acc = curl(p.xyz / max(uDroneScale, 1e-3) * 0.9, uTime * 0.5) * uDroneScale * 2.4
                + vec3(0.0, uDroneScale * (0.8 + seed), 0.0);
       v.xyz += acc * uDt;

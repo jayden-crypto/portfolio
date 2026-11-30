@@ -85,3 +85,17 @@
 .stretched::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .stretched:focus-visible { outline: none; }
 .line { color: #4a4036; font-size: 0.9875rem; line-height: 1.5; }
+
+/* GL mode: the WebGL cylinder draws the cards. The list keeps its box (it's the cylinder's stage and
+   takes the drag) and its links (keyboard + screen readers), but paints nothing. */
+.list[data-gl] {
+  overflow: hidden;
+  scroll-snap-type: none;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.list[data-gl]:active { cursor: grabbing; }
+.list[data-gl] .item { opacity: 0; pointer-events: none; }
+.list[data-gl] .card:has(.stretched:focus-visible) { outline: none; }

@@ -453,3 +453,10 @@ Subagents prototype the fluid sim and the genie shader in isolation before integ
 - [ ] Site URL: set `NEXT_PUBLIC_SITE_URL` once the Vercel domain exists (sitemap, canonical, JSON-LD)
 - [ ] Vercel: connecting the GitHub repo in Vercel needs your login. That's a one-time step for you after Phase 1; I won't touch your Vercel account
 - [ ] OG image: rendered from the hero scene in Phase 3
+
+### Phase 5 notes
+- **Card faces are drawn with Canvas 2D, not troika SDF text.** It uses the page's own loaded font, so there's no second font file or text library, and the faces look exactly like the DOM cards. That matters with ~4 KB of initial-JS budget left.
+- **The DOM list is the carousel's stage and its accessibility.** In GL mode it keeps its box (and takes the drag) but paints nothing; its links stay focusable. Arrow keys move focus and the cylinder follows. Without GL, the same list is the scroll-snap layout.
+- **Wheel:** trackpad horizontal swipes and shift-wheel rotate the cylinder. A plain vertical wheel keeps scrolling the page: hijacking it on an endless cylinder would trap the visitor.
+- **Genie layering:** the genie draws in the WebGL overlay pass, behind the DOM, so the Work heading and controls stay on top while the panel folds. No stage lift needed.
+- **Clock bug found and fixed:** `advance()` was given milliseconds since Phase 2. Every simulation ran at its 1/30 s delta clamp (2× speed at 60 fps), and time-driven effects ran 1000× fast; the hero's opening sweep had never actually played. Effects were re-checked at the correct speed.

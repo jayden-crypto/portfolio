@@ -22,6 +22,10 @@ type State = {
   reducedMotion: boolean;
   paletteOpen: boolean;
   openSlug: string | null;
+  /** Work carousel: the card at the front (the cylinder) or first in view (the list). Changes on snap only. */
+  workIndex: number;
+  /** True while the WebGL cylinder draws the Work cards (the DOM list is then an invisible, focusable mirror). */
+  workGL: boolean;
   /** GPU quality tier: decided once, after first paint. "low" means no WebGL at all. */
   tier: Tier | "unknown";
 };
@@ -40,6 +44,8 @@ export const useFlight = create<State>(() => ({
   reducedMotion: false,
   paletteOpen: false,
   openSlug: null,
+  workIndex: 0,
+  workGL: false,
   tier: "unknown",
 }));
 

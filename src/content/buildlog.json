@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/jayden-crypto/portfolio",
-  "fetchedAt": "2026-11-30T09:06:09.710Z",
+  "fetchedAt": "2026-11-30T13:17:23.114Z",
   "commits": [
     {
       "sha": "3073a33",
@@ -46,6 +46,16 @@
       "sha": "29187fb",
       "date": "2026-11-30T08:20:55Z",
       "message": "buildlog: phase 3 screenshots @ 3fc15dc"
+    },
+    {
+      "sha": "761f81c",
+      "date": "2026-11-30T09:20:02Z",
+      "message": "Phase 4: procedural drone, tip-inward dissolve, GPGPU particle spine"
+    },
+    {
+      "sha": "e77c73c",
+      "date": "2026-11-30T09:21:01Z",
+      "message": "buildlog: phase 4 screenshots @ 761f81c"
     }
   ]
 }

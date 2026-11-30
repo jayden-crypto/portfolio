@@ -12,6 +12,9 @@
   animation: in 220ms var(--ease-out) both;
 }
 @keyframes in { from { opacity: 0; } }
+/* Opened from a card: the clip-path expansion replaces the fade. */
+.overlay[data-flip] { animation: none; }
+.overlay[data-closing] { pointer-events: none; }
 
 .bar {
   position: sticky;

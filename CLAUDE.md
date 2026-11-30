@@ -4,7 +4,7 @@ A single-page portfolio where scrolling is a climb from golden hour to space. On
 
 - **Spec:** `PORTFOLIO_BRIEF.md`. Local only and gitignored. It is the source of truth for content and the quality bar.
 - **Plan:** `PLAN.md`. Tokens, wireframes, scene graph, scroll flow, particle plan, TODO list.
-- **Status:** Phase 4 done (procedural drone with tip-inward dissolve, GPGPU particle spine, per-waypoint emblems). Next: Phase 5 (Work: cylinder carousel, flip, clip-path open, genie close). Update this line at the end of each phase.
+- **Status:** Phase 5 done (Work: WebGL cylinder carousel, spring flip, velocity bend + chromatic aberration, clip-path open, genie close). Next: Phase 6 (Hangar: physics playground + PID drone). Update this line at the end of each phase.
 - `AGENTS.md` is written by `next dev`. It says to read `node_modules/next/dist/docs/` before using Next APIs; do that, because this Next version differs from older ones.
 
 ## Stack
@@ -42,12 +42,13 @@ node scripts/restyle-bench.mjs  # after build: cost of one custom-property write
 
 ## Architecture rules
 
-- **One clock.** R3F uses `frameloop="never"`. `gsap.ticker` advances Lenis, then ScrollTrigger, then the CSS vars, then `root.advance()`. Never add a separate `requestAnimationFrame` loop.
+- **One clock.** R3F uses `frameloop="never"`. `gsap.ticker` advances Lenis, then ScrollTrigger, then the CSS vars, then `root.advance()`. Never add a separate `requestAnimationFrame` loop. **`advance()` takes seconds** (`performance.now() / 1000`): R3F sets `clock.elapsedTime` to it and derives `delta` from it.
+- **Frame priorities:** 0 = update (camera, layout, sims), 1 = main scene render (`<Renderer>`), 2 = hero overlay, 3 = genie overlay. Anything that moves objects in the main scene must run at priority 0. Set `activity.<layer>` while animating so the clock keeps full rate at rest.
 - **Scroll state** goes into the zustand store as transient `setState` writes. `useFrame` reads `getState()`. React components subscribe only to coarse values (the active waypoint), never per frame.
 - **`src/lib/waypoints.ts` is the single table** for altitude, sky color, spline knot and particle target per section. Don't hard-code those anywhere else.
 - **One `<Canvas>`, one WebGL context**, fixed behind the DOM, `aria-hidden`, lazy-loaded after first paint. The `gl/` folder must never be imported by the initial bundle.
 - **The DOM is the truth.** Every section is semantic HTML with real content, and the site is fully usable with WebGL off, in recruiter mode and under reduced motion. GL is the presentation layer.
-- **Work cards** are GL planes for the visuals plus mirrored, invisible DOM buttons for focus and screen readers. Both use the same `cylinder(i, θ)` transform.
+- **Work cards** are GL planes (faces drawn with Canvas 2D in the page font, `src/gl/work/faces.ts`) laid out over the DOM list's box. The DOM list stays as the invisible, focusable mirror (`#work-cards[data-gl]`): same links, same order, one shared `workIndex` in the store. GL↔DOM go through `src/lib/workBridge.ts` (no three.js; initial bundle). Every carousel interaction must also work in list mode (low tier, recruiter, reduced motion).
 - **Shaders** live in `*.glsl.ts` files as `/* glsl */` template strings.
 - **Pure math** (`pid.ts`, `contrast.ts`, `altitude.ts`, `waypoints.ts`) has no three or React imports and is unit-tested.
 - Stop rendering when the tab is hidden. Use on-demand rendering where a section is static (contact).

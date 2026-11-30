@@ -1,16 +1,86 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { Project } from "@/content/projects";
 import { lockScroll } from "@/lib/scroll";
+import { type Rect, workBridge } from "@/lib/workBridge";
 import s from "./CaseStudy.module.css";
 
+const EASE_OUT = "cubic-bezier(0.22, 1, 0.36, 1)";
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** clip-path that shows only `r` (viewport px) of a full-screen element. */
+const insetOf = (r: Rect, radius: number) =>
+  `inset(${r.top}px ${innerWidth - r.left - r.width}px ${innerHeight - r.top - r.height}px ${r.left}px round ${radius}px)`;
+
 /**
- * Case-study dialog. Phase 1: appears in place. Phase 5 adds the clip-path open from the card's
- * exact rect and the genie close back into its slot.
+ * Case-study dialog.
+ * Open: the panel expands from the card's exact screen rect to full screen (clip-path, FLIP-style).
+ * Close: the WebGL genie folds it back into the card's slot; without GL, the clip-path runs in reverse;
+ * under reduced motion both are a short crossfade. Closing is requested by the parent (`closing`), and
+ * `onExited` fires once the panel has gone home.
  */
-export function CaseStudy({ project: p, onClose }: { project: Project; onClose: () => void }) {
+export function CaseStudy({
+  project: p,
+  from,
+  closing,
+  target,
+  onClose,
+  onExited,
+}: {
+  project: Project;
+  from: Rect | null;
+  closing: boolean;
+  target: () => Rect | null;
+  onClose: () => void;
+  onExited: () => void;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+
+  // Open: expand from the card.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (from && !reduced()) {
+      el.dataset.flip = "";
+      el.animate([{ clipPath: insetOf(from, 10) }, { clipPath: "inset(0px 0px 0px 0px round 0px)" }], { duration: 620, easing: EASE_OUT });
+      el.querySelector("article")?.animate(
+        [{ opacity: 0, transform: "translateY(24px)" }, { opacity: 1, transform: "none" }],
+        { duration: 520, delay: 160, easing: EASE_OUT, fill: "backwards" },
+      );
+    }
+    // Only on mount: `from` is where this open started.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Close: genie (GL), reverse clip-path (list), or crossfade (reduced motion).
+  useEffect(() => {
+    if (!closing) return;
+    const el = ref.current;
+    if (!el) return onExited();
+    let done = false;
+    const finish = () => {
+      if (!done) {
+        done = true;
+        onExited();
+      }
+    };
+    const to = target();
+    if (reduced() || !to) {
+      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: "forwards" }).finished.then(finish, finish);
+    } else if (workBridge.active && workBridge.genie) {
+      workBridge.genie(el, to).then(finish, finish);
+    } else {
+      el.animate([{ clipPath: "inset(0px 0px 0px 0px round 0px)" }, { clipPath: insetOf(to, 10) }], {
+        duration: 460,
+        easing: "cubic-bezier(0.5, 0, 0.75, 0)",
+        fill: "forwards",
+      }).finished.then(finish, finish);
+    }
+    // Safety net: never leave a dead overlay on screen.
+    const t = window.setTimeout(finish, 2500);
+    return () => window.clearTimeout(t);
+  }, [closing, target, onExited]);
 
   useEffect(() => {
     const shell = document.getElementById("shell");
@@ -27,7 +97,7 @@ export function CaseStudy({ project: p, onClose }: { project: Project; onClose: 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        onClose();
+        if (!closing) onClose();
       } else if (e.key === "Tab" && ref.current) {
         const f = ref.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex="0"]');
         if (!f.length) return;
@@ -38,10 +108,10 @@ export function CaseStudy({ project: p, onClose }: { project: Project; onClose: 
     };
     addEventListener("keydown", onKey);
     return () => removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, closing]);
 
   return (
-    <div ref={ref} className={s.overlay} role="dialog" aria-modal="true" aria-labelledby="case-title" data-lenis-prevent="">
+    <div ref={ref} className={s.overlay} role="dialog" aria-modal="true" aria-labelledby="case-title" data-lenis-prevent="" data-closing={closing || undefined}>
       <div className={s.bar}>
         <button type="button" className={`btn btn--ghost ${s.close}`} onClick={onClose}>
           Close

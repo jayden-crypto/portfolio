@@ -3,21 +3,33 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { PROJECTS } from "@/content/projects";
 import { useFlight } from "@/lib/store";
+import { type Rect, workBridge, wrap } from "@/lib/workBridge";
 import { CaseStudy } from "./CaseStudy";
 import { Plate } from "./Plate";
 import s from "./Work.module.css";
 
+const N = PROJECTS.length;
+const rectOf = (el: Element | null | undefined): Rect | null => {
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { left: r.left, top: r.top, width: r.width, height: r.height };
+};
+
 /**
- * Work, Phase 1 form: a horizontal scroll-snap list (this is also the low-tier / recruiter layout).
- * Phase 5 adds the WebGL cylinder on top, mirrored by these same links for focus and screen readers.
+ * Work. The DOM is always a list of real links (the low-tier / recruiter / reduced-motion layout). When the
+ * WebGL cylinder is ready (`workGL`), the list stays in place as an invisible, focusable mirror: the same
+ * links, in the same order, driving the same index, so keyboard and screen readers work identically.
  * Case studies are real static routes (/work/<slug>); in-page opens push that URL, Back closes.
  */
 export function Work({ initialSlug = null }: { initialSlug?: string | null }) {
   const [open, setOpen] = useState<string | null>(initialSlug);
-  const [index, setIndex] = useState(0);
+  const [closing, setClosing] = useState(false);
+  const [from, setFrom] = useState<Rect | null>(null);
+  const index = useFlight((st) => st.workIndex);
+  const gl = useFlight((st) => st.workGL);
   const pushed = useRef(false);
   const listRef = useRef<HTMLOListElement>(null);
-  const linkRefs = useRef(new Map<string, HTMLAnchorElement>());
+  const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const [mounted, setMounted] = useState(false);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- portal target only exists after mount
@@ -27,33 +39,62 @@ export function Work({ initialSlug = null }: { initialSlug?: string | null }) {
     useFlight.setState({ openSlug: open });
   }, [open]);
 
-  // Deep link: start with the Work section in view behind the open case study.
+  // Deep link: start with the Work section in view behind the open case study, its card at the front.
   useEffect(() => {
-    if (initialSlug) document.getElementById("work")?.scrollIntoView({ behavior: "instant" as ScrollBehavior });
+    if (!initialSlug) return;
+    document.getElementById("work")?.scrollIntoView({ behavior: "instant" as ScrollBehavior });
+    const i = PROJECTS.findIndex((p) => p.slug === initialSlug);
+    if (i >= 0) useFlight.setState({ workIndex: i });
   }, [initialSlug]);
 
-  const openSlug = useCallback((slug: string) => {
-    setOpen(slug);
-    history.pushState({ caseStudy: slug }, "", `/work/${slug}`);
-    pushed.current = true;
+  /** Where card i is on screen right now: on the cylinder if GL draws it, else its DOM card. */
+  const cardRect = useCallback((i: number): Rect | null => {
+    if (workBridge.active && workBridge.cardRect) return workBridge.cardRect(i);
+    return rectOf(listRef.current?.children[i]?.querySelector("article"));
   }, []);
 
+  const openSlug = useCallback(
+    (slug: string) => {
+      const i = PROJECTS.findIndex((p) => p.slug === slug);
+      useFlight.setState({ workIndex: i });
+      setFrom(cardRect(i));
+      setClosing(false);
+      setOpen(slug);
+      workBridge.hidden = i;
+      history.pushState({ caseStudy: slug }, "", `/work/${slug}`);
+      pushed.current = true;
+    },
+    [cardRect],
+  );
+
+  // Closing is a request: the case study animates home (genie or clip-path), then calls onExited.
   const close = useCallback(() => {
-    if (pushed.current) {
-      history.back(); // popstate closes it
-    } else {
+    if (pushed.current) history.back(); // popstate starts the close
+    else {
       history.replaceState(null, "", "/#work");
-      setOpen(null);
+      setClosing(true);
     }
+  }, []);
+
+  const onExited = useCallback(() => {
+    workBridge.hidden = -1;
+    setClosing(false);
+    setOpen(null);
   }, []);
 
   useEffect(() => {
     const onPop = () => {
       const m = location.pathname.match(/^\/work\/([^/]+)\/?$/);
-      if (m) setOpen(m[1]);
-      else {
+      if (m) {
+        setClosing(false);
+        setFrom(null);
+        setOpen(m[1]);
+        const i = PROJECTS.findIndex((p) => p.slug === m[1]);
+        useFlight.setState({ workIndex: i });
+        workBridge.hidden = i;
+      } else {
         pushed.current = false;
-        setOpen(null);
+        setClosing(true);
       }
     };
     addEventListener("popstate", onPop);
@@ -65,30 +106,52 @@ export function Work({ initialSlug = null }: { initialSlug?: string | null }) {
   useEffect(() => {
     if (open) lastOpen.current = open;
     else if (lastOpen.current) {
-      linkRefs.current.get(lastOpen.current)?.focus({ preventScroll: true });
+      const i = PROJECTS.findIndex((p) => p.slug === lastOpen.current);
+      linkRefs.current[i]?.focus({ preventScroll: true });
       lastOpen.current = null;
     }
   }, [open]);
 
-  const go = (dir: -1 | 1) => {
-    const list = listRef.current;
-    if (!list) return;
-    const next = Math.max(0, Math.min(PROJECTS.length - 1, index + dir));
-    const card = list.children[next] as HTMLElement | undefined;
-    card?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", inline: "start", block: "nearest" });
-    setIndex(next);
-  };
+  const reduce = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /** Bring card i into view: rotate the cylinder (GL), or scroll the list. */
+  const show = useCallback(
+    (i: number) => {
+      const next = gl ? wrap(i, N) : Math.max(0, Math.min(N - 1, i));
+      useFlight.setState({ workIndex: next });
+      if (!gl) {
+        const card = listRef.current?.children[next] as HTMLElement | undefined;
+        card?.scrollIntoView({ behavior: reduce() ? "auto" : "smooth", inline: "start", block: "nearest" });
+      }
+      return next;
+    },
+    [gl],
+  );
 
   const onScroll = () => {
     const list = listRef.current;
-    if (!list) return;
+    if (!list || gl) return;
     const first = list.children[0] as HTMLElement | undefined;
     if (!first) return;
     const step = first.offsetWidth + parseFloat(getComputedStyle(list).columnGap || "0");
-    setIndex(Math.round(list.scrollLeft / Math.max(1, step)));
+    const i = Math.round(list.scrollLeft / Math.max(1, step));
+    if (i !== useFlight.getState().workIndex) useFlight.setState({ workIndex: i });
+  };
+
+  // Arrow keys move between cards (roving focus); in GL mode the cylinder follows the focus around.
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight" && e.key !== "Home" && e.key !== "End") return;
+    const at = linkRefs.current.findIndex((a) => a === document.activeElement);
+    if (at < 0) return;
+    e.preventDefault();
+    const target = e.key === "Home" ? 0 : e.key === "End" ? N - 1 : at + (e.key === "ArrowRight" ? 1 : -1);
+    const i = show(target);
+    linkRefs.current[i]?.focus({ preventScroll: gl });
   };
 
   const project = PROJECTS.find((p) => p.slug === open);
+  // Stable identity: the close animation must not restart when this component re-renders.
+  const targetRect = useCallback(() => cardRect(PROJECTS.findIndex((p) => p.slug === open)), [cardRect, open]);
 
   return (
     <>
@@ -97,32 +160,45 @@ export function Work({ initialSlug = null }: { initialSlug?: string | null }) {
           Work
         </h2>
         <div className={s.controls}>
-          <button type="button" className="btn btn--ghost" onClick={() => go(-1)} disabled={index === 0}>
+          <button type="button" className="btn btn--ghost" onClick={() => show(index - 1)} disabled={!gl && index === 0}>
             Previous
           </button>
           <p className={s.count} aria-live="polite">
-            {index + 1} of {PROJECTS.length}
+            {index + 1} of {N}
           </p>
-          <button type="button" className="btn btn--ghost" onClick={() => go(1)} disabled={index === PROJECTS.length - 1}>
+          <button type="button" className="btn btn--ghost" onClick={() => show(index + 1)} disabled={!gl && index === N - 1}>
             Next
           </button>
         </div>
       </div>
 
-      <ol ref={listRef} className={s.list} aria-label="Projects" onScroll={onScroll} data-lenis-prevent-wheel="">
+      <ol
+        ref={listRef}
+        id="work-cards"
+        className={s.list}
+        aria-label="Projects"
+        aria-roledescription={gl ? "carousel" : undefined}
+        onScroll={onScroll}
+        onKeyDown={onKeyDown}
+        data-gl={gl || undefined}
+        data-lenis-prevent-wheel=""
+      >
         {PROJECTS.map((p, i) => (
-          <li key={p.slug} className={s.item}>
+          <li key={p.slug} className={s.item} aria-roledescription={gl ? "slide" : undefined}>
             <article className={s.card} aria-labelledby={`card-${p.slug}`}>
               <Plate p={p} eager={i < 2} />
               <div className={s.body}>
                 {p.kind ? <p className={s.kind}>{p.kind}</p> : null}
                 <h3 id={`card-${p.slug}`} className={s.title}>
                   <a
-                    ref={(el) => {
-                      if (el) linkRefs.current.set(p.slug, el);
-                    }}
+                    ref={(el) => void (linkRefs.current[i] = el)}
                     href={`/work/${p.slug}`}
                     className={s.stretched}
+                    onFocus={() => {
+                      workBridge.focused = i;
+                      if (gl) show(i);
+                    }}
+                    onBlur={() => (workBridge.focused = -1)}
                     onClick={(e) => {
                       if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
                       e.preventDefault();
@@ -139,7 +215,20 @@ export function Work({ initialSlug = null }: { initialSlug?: string | null }) {
         ))}
       </ol>
 
-      {mounted && project ? createPortal(<CaseStudy project={project} onClose={close} />, document.body) : null}
+      {mounted && project
+        ? createPortal(
+            <CaseStudy
+              key={project.slug}
+              project={project}
+              from={from}
+              closing={closing}
+              target={targetRect}
+              onClose={close}
+              onExited={onExited}
+            />,
+            document.body,
+          )
+        : null}
     </>
   );
 }

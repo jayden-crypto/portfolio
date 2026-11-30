@@ -8,6 +8,7 @@ import { activity } from "./activity";
 import { Clouds } from "./clouds/Clouds";
 import { Drone } from "./drone/Drone";
 import { Spine } from "./particles/Spine";
+import { Carousel } from "./work/Carousel";
 import { HeroLayer } from "./hero/HeroLayer";
 import { FlightCamera } from "./flight/FlightCamera";
 import { TIERS, type StageTier } from "./quality";
@@ -50,6 +51,7 @@ export default function Stage({ tier }: { tier: StageTier }) {
         <Clouds count={q.clouds} />
         <Drone />
         <Spine size={q.particles} />
+        <Carousel textureScale={q.cardTexture} />
         <HeroLayer fluid={q.fluid} />
       </Canvas>
     </div>
@@ -62,6 +64,9 @@ export default function Stage({ tier }: { tier: StageTier }) {
  * renders at half rate (clouds drift slowly); the ticker itself sleeps while the tab is hidden.
  * If frames run long on a high-DPR screen, DPR steps down once.
  */
+// advance() takes a timestamp in SECONDS: with frameloop="never", R3F sets clock.elapsedTime to it and
+// derives useFrame's delta from it. (Passing milliseconds made every delta hit its clamp and every
+// time-driven effect run at the wrong speed.)
 function Clock({ tier }: { tier: StageTier }) {
   const advance = useThree((s) => s.advance);
   const setDpr = useThree((s) => s.setDpr);
@@ -83,7 +88,7 @@ function Clock({ tier }: { tier: StageTier }) {
     const tick = () => {
       const now = performance.now();
       const s = useFlight.getState();
-      const resting = Math.abs(s.velocity) < 2 && s.throttle < 0.01 && !activity.hero;
+      const resting = Math.abs(s.velocity) < 2 && s.throttle < 0.01 && !activity.hero && !activity.work;
       if (resting && frame++ % 2) return;
       samples.push(now - last);
       last = now;
@@ -99,7 +104,7 @@ function Clock({ tier }: { tier: StageTier }) {
       }
       if (probe) {
         const t0 = performance.now();
-        advance(now);
+        advance(now / 1000);
         ctx.finish();
         const t1 = performance.now();
         void getComputedStyle(document.body).color; // flush style only
@@ -107,7 +112,7 @@ function Clock({ tier }: { tier: StageTier }) {
         void document.documentElement.offsetHeight; // then layout
         const t3 = performance.now();
         cost.push({ gl: t1 - t0, dom: t3 - t1, style: t2 - t1, layout: t3 - t2 });
-      } else advance(now);
+      } else advance(now / 1000);
     };
     gsap.ticker.add(tick);
     return () => gsap.ticker.remove(tick);

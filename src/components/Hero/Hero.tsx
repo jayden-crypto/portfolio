@@ -3,6 +3,9 @@ import { Section } from "@/components/Section";
 import { SITE } from "@/content/site";
 import s from "./Hero.module.css";
 
+const PORTRAIT = (ext: string) => [480, 800, 1200].map((w) => `/assets/me-${w}.${ext} ${w}w`).join(", ");
+const SIZES = "(max-width: 860px) calc(100vw - 32px), 40vw";
+
 export function Hero() {
   return (
     <Section id="ground" labelledBy="hero-name" className={s.hero}>
@@ -32,11 +35,21 @@ export function Hero() {
         <div className={s.visual}>
           {/* Where the WebGL drone hovers: open sky above the portrait, never behind text. */}
           <div id="drone-anchor" className={s.droneAnchor} aria-hidden="true" />
-          {/* The portrait file is the only input: swap public/assets/me.jpg and run `npm run depth`.
-              crossOrigin matches three's TextureLoader, so the WebGL portrait reuses this download. */}
+          {/* The portrait file is the only input: swap public/assets/me.jpg and run `npm run depth` (which also
+              writes these sized AVIF/WebP versions). crossOrigin matches three's TextureLoader, and the WebGL
+              layer loads img.currentSrc, so the portrait is downloaded once. */}
           <figure className={s.portrait} id="hero-portrait">
-            {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized by CSS */}
-            <img src="/assets/me.jpg" alt="Portrait of Karanveer Singh" fetchPriority="high" decoding="async" crossOrigin="anonymous" />
+            <picture>
+              <source type="image/avif" srcSet={PORTRAIT("avif")} sizes={SIZES} />
+              <source type="image/webp" srcSet={PORTRAIT("webp")} sizes={SIZES} />
+              <img
+                src="/assets/me-800.webp"
+                alt="Portrait of Karanveer Singh"
+                fetchPriority="high"
+                decoding="async"
+                crossOrigin="anonymous"
+              />
+            </picture>
           </figure>
         </div>
       </div>

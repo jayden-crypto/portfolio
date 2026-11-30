@@ -1,8 +1,8 @@
 # Handoff: Altitude portfolio (verify state with `git log --oneline -5` and `git status`)
-- Phases 0–7 shipped; all 10 brief effects are in. Next: Phase 8, the perf + a11y pass (Lighthouse ≥90 perf / 100 a11y, throttled mobile, reduced motion, Chrome/Safari/Firefox).
-- Perf after Phase 7 (verify with `npm run build && npm run fps`): hangar p95 ~3 ms, jump ~1.6 ms, flight ~2.2 ms; transfer 839 KB on load, ~1.75 MB full flight.
+- Phases 0–8 shipped (Phase 8: Lighthouse desktop 99 / mobile ~80 on the WebGL path, a11y 100; reduced motion; WebKit verified). Next: Phase 9 stretch (FPV mode, sound); palette already exists.
+- Perf (verify with `npm run build && npm run fps` and `npm run lighthouse`): hangar p95 ~3 ms, jump ~1.6 ms, flight ~2.2 ms; LCP 0.7 s desktop.
 - Watch: #shell must keep `color: var(--text)` (body sits above it); the e2e test "live theme color" guards this.
-- Next step: Phase 8. Safari/Firefox are untested so far (WebGL2 float targets, :has(), linear() easing, requestIdleCallback fallback). Initial JS 197.1 KB of 200 KB.
+- Open: Firefox untested (Playwright Firefox won't launch on this macOS); ask the user to check by hand. Initial JS 197.2 KB of 200 KB.
 - Decided: WebGL2 + GLSL, not WebGPU (pmndrs postprocessing is WebGL-only). CSS Modules, no Tailwind.
 - Fixed: R3F `advance()` takes seconds; it was given ms until Phase 5 (all sims ran at the dt clamp). Re-tune anything against real-speed screenshots.
 - Decided: fps is measured as frame cost (`?probe` + gl.finish, now split GL/style/layout), because headless has no vsync.

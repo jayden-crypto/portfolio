@@ -75,6 +75,7 @@
    the document for the LCP, its alt text and the no-WebGL fallback. */
 .portrait[data-gl] { background: transparent; touch-action: pan-y; cursor: crosshair; }
 .portrait[data-gl] img { opacity: 0; }
+.portrait picture { display: contents; }
 
 .portrait img {
   width: 100%;

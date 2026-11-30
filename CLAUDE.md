@@ -4,7 +4,7 @@ A single-page portfolio where scrolling is a climb from golden hour to space. On
 
 - **Spec:** `PORTFOLIO_BRIEF.md`. Local only and gitignored. It is the source of truth for content and the quality bar.
 - **Plan:** `PLAN.md`. Tokens, wireframes, scene graph, scroll flow, particle plan, TODO list.
-- **Status:** Phase 7 done (hyperspace jump to Contact, scrubbable build log). All 10 effects are in. Next: Phase 8 (performance + accessibility pass: Lighthouse, throttled mobile, reduced motion, Chrome/Safari/Firefox). Update this line at the end of each phase.
+- **Status:** Phase 8 done (Lighthouse desktop 99 / mobile ~80 on the WebGL path, a11y 100; reduced motion; WebKit verified; Firefox blocked locally). Next: Phase 9 (stretch: FPV mode, sound, command palette already done). Update this line at the end of each phase.
 - `AGENTS.md` is written by `next dev`. It says to read `node_modules/next/dist/docs/` before using Next APIs; do that, because this Next version differs from older ones.
 
 ## Stack
@@ -37,6 +37,9 @@ npm run budget         # after build: initial JS < 200 KB gz (noModule polyfills
 npm run fps            # after build: GPU (Metal) Chromium; hero with fluid active + full flight; GL / style / layout cost
 npm run og             # after build: render public/og.jpg (1200×630) from the live hero scene
 node scripts/restyle-bench.mjs  # after build: cost of one custom-property write + style flush, per variable and element
+npm run lighthouse     # after build: desktop + mobile against a gzip/cache server; fails if desktop perf < 90 or a11y < 100 (--gpu for the WebGL path)
+npx playwright test --project=webkit   # Safari's engine (Firefox: Playwright's build won't launch on this macOS; check by hand)
+node scripts/serve.mjs 4192 --prod     # serve out/ like Vercel (gzip, immutable /_next/static)
 ```
 `npm run fps` reports frame **cost**, not rAF intervals, because headless has no vsync. Per rendered frame (`?probe`) it splits GL (advance + gl.finish), style recalc and layout, forced right after so DOM work can't hide in the browser's pipeline. It refuses to report on a software renderer (SwiftShader), and also runs an Android proxy: 390×844, mid tier, 4× CPU throttle (CPU only). Keep this list accurate.
 
@@ -46,7 +49,8 @@ node scripts/restyle-bench.mjs  # after build: cost of one custom-property write
 - **Frame priorities:** 0 = update (camera, layout, sims), 1 = main scene render (`<Renderer>`; during the hyperspace jump it renders through `src/gl/hyperspace/post.ts`), 2 = hero overlay, 3 = genie overlay. Anything that moves objects in the main scene must run at priority 0. Set `activity.<layer>` while animating so the clock keeps full rate at rest.
 - **Scroll state** goes into the zustand store as transient `setState` writes. `useFrame` reads `getState()`. React components subscribe only to coarse values (the active waypoint), never per frame.
 - **`src/lib/waypoints.ts` is the single table** for altitude, sky color, spline knot and particle target per section. Don't hard-code those anywhere else.
-- **One `<Canvas>`, one WebGL context**, fixed behind the DOM, `aria-hidden`, lazy-loaded after first paint. The `gl/` folder must never be imported by the initial bundle.
+- **One `<Canvas>`, one WebGL context**, fixed behind the DOM, `aria-hidden`, lazy-loaded after first paint. The `gl/` folder must never be imported by the initial bundle. Tier detection (`src/gl/detect.ts`) is its own small chunk; the stage chunk is fetched only for high/mid. Software renderers (SwiftShader, llvmpipe…) get the low tier.
+- **Portrait:** the DOM `<img>` uses the generated `me-{480,800,1200}.{avif,webp}` (`scripts/portrait.mjs`, run by `npm run depth` and prebuild); the WebGL layer loads `img.currentSrc`, so there's one download.
 - **The DOM is the truth.** Every section is semantic HTML with real content, and the site is fully usable with WebGL off, in recruiter mode and under reduced motion. GL is the presentation layer.
 - **Work cards** are GL planes (faces drawn with Canvas 2D in the page font, `src/gl/work/faces.ts`) laid out over the DOM list's box. The DOM list stays as the invisible, focusable mirror (`#work-cards[data-gl]`): same links, same order, one shared `workIndex` in the store. GL↔DOM go through `src/lib/workBridge.ts` (no three.js; initial bundle). Every carousel interaction must also work in list mode (low tier, recruiter, reduced motion).
 - **Shaders** live in `*.glsl.ts` files as `/* glsl */` template strings.

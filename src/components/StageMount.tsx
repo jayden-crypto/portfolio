@@ -8,7 +8,9 @@ type StageComponent = ComponentType<{ tier: StageTier }>;
 /**
  * Loads the WebGL stage after first paint, when the browser is idle, and only in flight mode.
  * The HTML is already complete and usable; the stage is presentation layered behind it.
- * Low tier (or no WebGL) never downloads three.js beyond the detector.
+ * Tier detection is its own small chunk (detect-gpu, no three.js); the stage chunk (three.js and all the
+ * WebGL code) is fetched only when the tier is high or mid. Low tier, no WebGL, or a software renderer
+ * never downloads it.
  */
 export function StageMount() {
   const flying = useFlight(isFlying);
@@ -19,12 +21,14 @@ export function StageMount() {
     if (!flying || Stage) return;
     let cancelled = false;
     const start = async () => {
-      const m = await import("@/gl/boot");
-      const t = useFlight.getState().tier === "unknown" ? await m.detectTier() : useFlight.getState().tier;
+      let t = useFlight.getState().tier;
+      if (t === "unknown") t = await (await import("@/gl/detect")).detectTier();
       if (cancelled) return;
       useFlight.setState({ tier: t });
       document.documentElement.dataset.tier = t;
-      if (t !== "low") setStage(() => m.Stage as StageComponent);
+      if (t === "low") return;
+      const m = await import("@/gl/boot");
+      if (!cancelled) setStage(() => m.Stage as StageComponent);
     };
     // Safari has no requestIdleCallback.
     const idle = "requestIdleCallback" in window;

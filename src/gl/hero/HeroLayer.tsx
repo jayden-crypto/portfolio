@@ -203,7 +203,10 @@ export function HeroLayer({ fluid }: { fluid: FluidOptions }) {
   useEffect(() => {
     const loader = new TextureLoader();
     let alive = true;
-    Promise.all([loader.loadAsync("/assets/me.jpg"), loader.loadAsync("/assets/me-depth.webp")]).then(([photo, depth]) => {
+    // The exact file the DOM <img> picked from its srcset (already downloaded), so there's one fetch.
+    const img = document.querySelector<HTMLImageElement>("#hero-portrait img");
+    const photoUrl = img?.currentSrc || img?.src || "/assets/me-800.webp";
+    Promise.all([loader.loadAsync(photoUrl), loader.loadAsync("/assets/me-depth.webp")]).then(([photo, depth]) => {
       if (!alive) return;
       photo.colorSpace = SRGBColorSpace;
       depth.colorSpace = NoColorSpace;

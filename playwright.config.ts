@@ -7,5 +7,8 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { viewport: { width: 1440, height: 900 } } },
     { name: "mobile", use: { viewport: { width: 390, height: 844 }, hasTouch: true } },
+    // Safari's engine and Firefox: run with `npx playwright test --project=webkit --project=firefox`.
+    { name: "webkit", use: { browserName: "webkit", viewport: { width: 1440, height: 900 } } },
+    { name: "firefox", use: { browserName: "firefox", viewport: { width: 1440, height: 900 } } },
   ],
 });

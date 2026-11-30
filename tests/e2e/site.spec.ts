@@ -178,3 +178,27 @@ test("Without the flight, the same button just goes to Contact", async ({ page }
   await expect(page.locator("#contact-title")).toBeFocused({ timeout: 5000 });
   await expect(page.locator("html")).not.toHaveAttribute("data-hyper", "");
 });
+
+test.describe("prefers-reduced-motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("is a complete static site: no flight, no WebGL, everything usable", async ({ page }) => {
+    await open(page, "/?tier=high"); // even when the GPU could, motion preference wins
+    await expect(page.locator("html")).not.toHaveClass(/flying/);
+    await page.waitForTimeout(2000); // past the idle callback that would mount the stage
+    await expect(page.locator(".stage")).toHaveCount(0);
+    // Work is the plain list; case studies open and close (as a quick fade).
+    await expect(page.locator("#work-cards")).not.toHaveAttribute("data-gl", "");
+    await page.locator("#work").getByRole("link", { name: "typeone" }).click();
+    await expect(page.getByRole("dialog", { name: "typeone" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    // Contact is a plain go-to.
+    await expect(page.getByRole("button", { name: "Go to contact" })).toBeVisible();
+    // Every section carries its own static altitude theme.
+    const bg = await page.locator("#hangar").evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(bg).toContain("linear-gradient");
+    const r = await new AxeBuilder({ page }).analyze();
+    expect(r.violations.map((v) => v.id)).toEqual([]);
+  });
+});

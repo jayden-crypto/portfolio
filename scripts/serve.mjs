@@ -1,5 +1,7 @@
 // Minimal static server for out/ (mirrors Vercel's clean URLs: /work/x → /work/x.html).
+// `prod: true` also mirrors Vercel's delivery: gzip for text, immutable caching for hashed /_next/static.
 import { createServer } from "node:http";
+import { gzipSync } from "node:zlib";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
 
@@ -19,7 +21,7 @@ async function resolve(urlPath) {
   return null;
 }
 
-export function serve(port = 4173) {
+export function serve(port = 4173, { prod = false } = {}) {
   const server = createServer(async (req, res) => {
     const file = await resolve(req.url ?? "/");
     if (!file) {
@@ -27,14 +29,25 @@ export function serve(port = 4173) {
       res.writeHead(404, { "content-type": TYPES[".html"] }).end(nf);
       return;
     }
-    res.writeHead(200, { "content-type": TYPES[path.extname(file)] ?? "application/octet-stream" });
-    res.end(await readFile(file));
+    const type = TYPES[path.extname(file)] ?? "application/octet-stream";
+    let body = await readFile(file);
+    const headers = { "content-type": type };
+    if (prod) {
+      if (/text|javascript|json|xml|svg/.test(type) && /gzip/.test(req.headers["accept-encoding"] ?? "")) {
+        body = gzipSync(body);
+        headers["content-encoding"] = "gzip";
+      }
+      headers["cache-control"] = req.url?.startsWith("/_next/static/") ? "public, max-age=31536000, immutable" : "public, max-age=0, must-revalidate";
+    }
+    res.writeHead(200, headers);
+    res.end(body);
   });
   return new Promise((ok) => server.listen(port, () => ok(server)));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const port = Number(process.argv[2] ?? 4173);
-  await serve(port);
-  console.log(`serving out/ on http://localhost:${port}`);
+  const prod = process.argv.includes("--prod");
+  await serve(port, { prod });
+  console.log(`serving out/ on http://localhost:${port}${prod ? " (gzip + cache headers)" : ""}`);
 }

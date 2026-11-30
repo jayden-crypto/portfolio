@@ -1,7 +1,8 @@
 "use client";
-import { useFrame, useThree } from "@react-three/fiber";
+import { createPortal, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import {
+  Scene,
   AdditiveBlending,
   BufferAttribute,
   Color,
@@ -54,6 +55,8 @@ export function Drone() {
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const size = useThree((s) => s.size);
   const root = useRef<Group>(null);
+  // Its own scene, drawn after the hero overlay (the portrait), so the drone flies in front of the photo.
+  const ownScene = useMemo(() => new Scene(), []);
   const props = useRef<(Mesh | null)[]>([]);
   const strobe = useRef<Mesh>(null);
 
@@ -115,21 +118,26 @@ export function Drone() {
     const f = useFlight.getState();
     const t = state.clock.elapsedTime;
 
-    // Take-off. Wide layouts: glide from the hero anchor to the take-off anchor (0.02 → 0.5), burning from
-    // 0.35 on. Narrow layouts stack the portrait between the two anchors, so there the drone burns where it
-    // hovers, driven by its own screen position (55% → 12% of the viewport), so the burn is always in view.
+    // Take-off. Wide layouts fly in screen space, so the drone stays in view at any scroll speed: it holds where
+    // it hovered while the hero scrolls away under it, glides to the take-off spot (the #drone-away anchor's
+    // column, 40% down the screen, open sky by then), and burns out over most of a screen of scrolling.
+    // Narrow layouts stack the portrait between the two anchors, so there the drone burns where it hovers,
+    // driven by its own screen position (55% → 12% of the viewport), so the burn is always in view.
     const narrow = size.width < 761;
-    const go = away.el && !narrow ? MathUtils.smootherstep(f.flightIndex, 0.02, 0.5) : 0;
+    const sv = f.scrollY / size.height; // scroll in screens
+    const go = away.el && !narrow ? MathUtils.smootherstep(sv, 0.04, 0.85) : 0;
     const homeY = (home.top + home.h / 2 - f.scrollY) / size.height;
-    const d = (narrow ? 1 - MathUtils.smoothstep(homeY, 0.12, 0.55) : MathUtils.smoothstep(f.flightIndex, 0.35, 0.95)) * 1.08;
+    const d = (narrow ? 1 - MathUtils.smoothstep(homeY, 0.12, 0.55) : MathUtils.smoothstep(sv, 0.55, 1.15)) * 1.08;
     drone.dissolve.value = d;
     g.visible = d < 1.05 && f.altitude < 4000;
     if (!g.visible) return;
 
-    // Screen position: between the two anchors' centres; size from their widths (smaller = farther).
+    // Screen position: from the hover point (as laid out at the top of the page) to the take-off spot; on narrow
+    // layouts it rides with the page. Size from the anchors' widths (smaller = farther).
     const lerp = MathUtils.lerp;
+    const startY = home.top + home.h / 2 - (narrow ? f.scrollY : 0);
     const cx = lerp(home.left + home.w / 2, away.left + away.w / 2, go);
-    const cy = lerp(home.top + home.h / 2, away.top + away.h / 2, go) - f.scrollY;
+    const cy = lerp(startY, size.height * 0.4, go);
     const w = lerp(home.w, away.w, go);
     v.ndc.set((cx / size.width) * 2 - 1, -(cy / size.height) * 2 + 1, 0.5).unproject(camera);
     v.dir.copy(v.ndc).sub(camera.position).normalize();
@@ -164,7 +172,18 @@ export function Drone() {
     });
   });
 
-  return (
+  // Draw pass: after the hero overlay (2), before the genie (3); depth cleared so it sits in front.
+  useFrame(({ gl }) => {
+    if (!root.current?.visible) return;
+    const autoClear = gl.autoClear;
+    gl.autoClear = false;
+    gl.setRenderTarget(null);
+    gl.clearDepth();
+    gl.render(ownScene, camera);
+    gl.autoClear = autoClear;
+  }, 2.5);
+
+  return createPortal(
     <group ref={root} visible={false}>
       <hemisphereLight args={[new Color("#FFE7D2"), new Color("#5A4030"), 2.2]} />
       <directionalLight position={[2.5, 3, 2]} intensity={2.6} color="#FFD9B0" />
@@ -189,6 +208,7 @@ export function Drone() {
       <mesh ref={strobe} geometry={parts.glow} position={[0, 0.02, 0.24]}>
         <meshBasicMaterial color="#FFFFFF" transparent opacity={0.9} blending={AdditiveBlending} depthWrite={false} />
       </mesh>
-    </group>
+    </group>,
+    ownScene,
   );
 }

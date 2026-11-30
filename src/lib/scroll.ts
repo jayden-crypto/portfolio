@@ -11,7 +11,9 @@ import { WAYPOINTS, altitudeAt, flightIndexAt, type WaypointId } from "./waypoin
 gsap.registerPlugin(ScrollTrigger);
 
 let lenis: Lenis | null = null;
-const work = { top: 0, span: 1, n: 0, hold: false };
+// `holdUntil`: while goToWork's scroll runs, the index stays on the requested card. A time limit, not just
+// onComplete, because a user scroll interrupts Lenis's scrollTo and its onComplete never fires.
+const work = { top: 0, span: 1, n: 0, holdUntil: 0 };
 
 export type FlightHandle = { destroy: () => void };
 
@@ -95,7 +97,7 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
       const ws = Math.min(1, Math.max(0, (y - work.top) / work.span)) * (work.n - 1);
       const wi = Math.round(ws);
       if (Math.abs(ws - s.workScroll) > 1e-4) useFlight.setState({ workScroll: ws });
-      if (wi !== s.workIndex && !work.hold) useFlight.setState({ workIndex: wi });
+      if (wi !== s.workIndex && performance.now() > work.holdUntil) useFlight.setState({ workIndex: wi });
     }
     useFlight.setState({
       altitude,
@@ -178,12 +180,12 @@ export function goToWork(i: number) {
   const idx = Math.max(0, Math.min(n - 1, i));
   if (lenis && s.workGL && n > 1) {
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    work.hold = true;
+    work.holdUntil = performance.now() + (reduce ? 100 : 1100);
     useFlight.setState({ workIndex: idx });
     lenis.scrollTo(work.top + (idx / (n - 1)) * work.span, {
       duration: reduce ? 0 : 0.9,
       easing: (t) => 1 - Math.pow(1 - t, 3),
-      onComplete: () => (work.hold = false),
+      onComplete: () => (work.holdUntil = 0),
     });
   } else useFlight.setState({ workIndex: idx });
   return idx;

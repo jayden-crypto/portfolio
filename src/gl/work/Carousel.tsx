@@ -86,6 +86,7 @@ export function Carousel({ textureScale }: { textureScale: number }) {
     pin: null as null | { secTop: number; span: number; rel: number },
     /** After a drag/swipe/click, hold the turntable on this card until the scroll catches up with it. */
     hold: null as number | null,
+    holdAt: 0,
     layout: { cx: 0, cy: 0, w: 1, h: 1, r: 1, ppw: 1 },
   });
 
@@ -187,6 +188,7 @@ export function Carousel({ textureScale }: { textureScale: number }) {
         s.vel = MathUtils.clamp(v, -14, 14);
         const snap = Math.max(0, Math.min(N - 1, Math.round(s.rot + s.vel * 0.26)));
         s.hold = snap;
+        s.holdAt = performance.now();
         goToWork(snap);
         return;
       }
@@ -196,6 +198,7 @@ export function Carousel({ textureScale }: { textureScale: number }) {
       if (i === front()) s.links[i]?.click();
       else {
         s.hold = i;
+        s.holdAt = performance.now();
         goToWork(i);
       }
     };
@@ -317,7 +320,8 @@ export function Carousel({ textureScale }: { textureScale: number }) {
     const dragging = !!s.drag?.live;
     if (!dragging) {
       // The pinned scroll is the angle; a hold keeps the card you dragged/clicked to until scroll arrives.
-      if (s.hold !== null && Math.abs(f.workScroll - s.hold) < 0.05) s.hold = null;
+      // Also let go after 1.2 s, in case the visitor's own scroll interrupted the trip to that card.
+      if (s.hold !== null && (Math.abs(f.workScroll - s.hold) < 0.05 || performance.now() - s.holdAt > 1200)) s.hold = null;
       const target = s.hold ?? f.workScroll;
       const acc = K_ROT * (target - s.rot) - C_ROT * s.vel;
       s.vel += acc * dt;

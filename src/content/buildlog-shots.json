@@ -61,5 +61,14 @@
       "390": "/buildlog/07-hyperspace-and-build-log-0a9574d-390.webp",
       "1440": "/buildlog/07-hyperspace-and-build-log-0a9574d-1440.webp"
     }
+  },
+  {
+    "phase": 8,
+    "name": "Performance and accessibility",
+    "hash": "bb9fc75",
+    "src": {
+      "390": "/buildlog/08-performance-and-accessibility-bb9fc75-390.webp",
+      "1440": "/buildlog/08-performance-and-accessibility-bb9fc75-1440.webp"
+    }
   }
 ]

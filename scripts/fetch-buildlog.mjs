@@ -7,6 +7,14 @@ const REPO = "jayden-crypto/portfolio";
 const OUT = "src/content/buildlog.json";
 
 async function main() {
+  // The unauthenticated API allows 60 requests an hour: don't spend one on every local rebuild.
+  try {
+    const prev = JSON.parse(await readFile(OUT, "utf8"));
+    if (prev.fetchedAt && Date.now() - Date.parse(prev.fetchedAt) < 15 * 60 * 1000 && !process.env.CI && !process.env.VERCEL) {
+      console.log(`buildlog: fetched ${Math.round((Date.now() - Date.parse(prev.fetchedAt)) / 60000)} min ago, reusing`);
+      return;
+    }
+  } catch {}
   const headers = { Accept: "application/vnd.github+json", "User-Agent": "altitude-portfolio-build" };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
   const commits = [];

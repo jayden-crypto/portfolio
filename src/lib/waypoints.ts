@@ -9,16 +9,18 @@ export type Waypoint = {
   label: string | null;
   /** Altitude in metres the section docks at. */
   altitude: number;
+  /** Horizontal position of the flight path at this waypoint, in world units (1 unit = 100 m). */
+  knot: [x: number, z: number];
 };
 
 export const WAYPOINTS: readonly Waypoint[] = [
-  { id: "ground", label: "Ground", altitude: 0 },
-  { id: "takeoff", label: null, altitude: 1500 },
-  { id: "flight-log", label: "Flight log", altitude: 3000 },
-  { id: "work", label: "Work", altitude: 9000 },
-  { id: "hangar", label: "Hangar", altitude: 20000 },
-  { id: "build-log", label: "Build log", altitude: 35000 },
-  { id: "contact", label: "Contact", altitude: 100000 },
+  { id: "ground", label: "Ground", altitude: 0, knot: [0, 0] },
+  { id: "takeoff", label: null, altitude: 1500, knot: [2, -40] },
+  { id: "flight-log", label: "Flight log", altitude: 3000, knot: [-26, -100] },
+  { id: "work", label: "Work", altitude: 9000, knot: [22, -180] },
+  { id: "hangar", label: "Hangar", altitude: 20000, knot: [-14, -270] },
+  { id: "build-log", label: "Build log", altitude: 35000, knot: [16, -350] },
+  { id: "contact", label: "Contact", altitude: 100000, knot: [0, -430] },
 ] as const;
 
 export const NAV_WAYPOINTS = WAYPOINTS.filter((w) => w.label !== null) as (Waypoint & { label: string })[];
@@ -45,14 +47,25 @@ export function formatAltitude(m: number): string {
  */
 export function altitudeAt(scroll: number, anchors: readonly { scroll: number; altitude: number }[]): number {
   if (anchors.length === 0) return 0;
-  if (scroll <= anchors[0].scroll) return anchors[0].altitude;
+  const f = flightIndexAt(scroll, anchors);
+  const i = Math.min(anchors.length - 2, Math.floor(f));
+  if (i < 0) return anchors[0].altitude;
+  return anchors[i].altitude + (anchors[i + 1].altitude - anchors[i].altitude) * (f - i);
+}
+
+/**
+ * Fractional waypoint index for a scroll position: 2.5 means halfway (in eased time) from waypoint 2 to 3.
+ * The same eased index drives altitude, the camera's place on the spline and particle morphs.
+ */
+export function flightIndexAt(scroll: number, anchors: readonly { scroll: number }[]): number {
+  if (anchors.length < 2) return 0;
+  if (scroll <= anchors[0].scroll) return 0;
   for (let i = 0; i < anchors.length - 1; i++) {
     const a = anchors[i], b = anchors[i + 1];
     if (scroll <= b.scroll) {
       const t = (scroll - a.scroll) / Math.max(1, b.scroll - a.scroll);
-      const s = t * t * (3 - 2 * t);
-      return a.altitude + (b.altitude - a.altitude) * s;
+      return i + t * t * (3 - 2 * t);
     }
   }
-  return anchors[anchors.length - 1].altitude;
+  return anchors.length - 1;
 }

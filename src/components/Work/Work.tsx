@@ -92,7 +92,7 @@ export function Work({ initialSlug = null }: { initialSlug?: string | null }) {
 
   return (
     <>
-      <div className={s.head}>
+      <div className={`panel ${s.head}`}>
         <h2 id="work-title" tabIndex={-1}>
           Work
         </h2>

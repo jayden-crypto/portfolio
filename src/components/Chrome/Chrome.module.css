@@ -8,7 +8,10 @@
   gap: var(--s-4);
   padding: var(--s-4) var(--gutter);
   pointer-events: none;
+  transition: translate 420ms var(--spring-soft), opacity 200ms;
 }
+/* Tucks away while climbing (scrolling down), returns on the way back up or on keyboard focus. */
+.topbar[data-tucked]:not(:focus-within) { translate: 0 -110%; opacity: 0; }
 .topbar > * { pointer-events: auto; }
 
 .skipContent {
@@ -26,8 +29,8 @@
   min-height: 40px;
   padding: 8px 12px;
   border: 0;
-  background: color-mix(in oklab, var(--plate) 70%, transparent);
-  backdrop-filter: blur(8px);
+  background: color-mix(in oklab, var(--sky) 55%, transparent);
+  backdrop-filter: blur(10px);
   border-radius: var(--radius-control);
   color: var(--text);
   font-weight: 560;
@@ -99,6 +102,9 @@
 .ladder {
   position: absolute;
   inset: 0 20px 0 0;
+  border-radius: var(--radius-card);
+  background: color-mix(in oklab, var(--plate) calc(var(--plate-a) * 100%), transparent);
+  transition: background-color 280ms var(--ease-out);
   display: flex;
   flex-direction: column-reverse;
   justify-content: space-between;

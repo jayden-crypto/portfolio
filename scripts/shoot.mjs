@@ -21,10 +21,12 @@ const VIEWPORTS = [
   { w: 1440, h: 900 },
   { w: 390, h: 844 },
 ];
-const SECTIONS = ["ground", "flight-log", "work", "hangar", "build-log", "contact"];
+// Waypoints, plus two mid-climb frames: inside the cloud band and the indigo transition.
+const SECTIONS = ["ground", "takeoff", "flight-log", "clouds@0.5", "work", "hangar", "build-log", "contact"];
 
 const server = await serve(PORT);
-const browser = await chromium.launch();
+// GPU-backed (Metal via ANGLE) so the WebGL stage renders as it does for visitors.
+const browser = await chromium.launch({ args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
 const errors = [];
 await mkdir(".shots", { recursive: true });
 
@@ -35,16 +37,21 @@ for (const vp of VIEWPORTS) {
   page.on("pageerror", (e) => errors.push(`[${vp.w}] ${e.message}`));
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
+  await page.waitForSelector(".stage[data-ready]", { timeout: 15000 }).catch(() => console.warn(`[${vp.w}] no WebGL stage`));
+  await page.waitForTimeout(1000); // stage fade-in
   frames[vp.w] = await page.screenshot();
   await writeFile(`.shots/${vp.w}-00-first-view.png`, frames[vp.w]);
 
   for (const [i, id] of SECTIONS.entries()) {
     await page.evaluate((id) => {
-      const el = document.getElementById(id);
-      window.scrollTo(0, el.offsetTop);
+      // "clouds@0.5": halfway between flight-log and work.
+      if (id.startsWith("clouds@")) {
+        const a = document.getElementById("flight-log").offsetTop, b = document.getElementById("work").offsetTop;
+        window.scrollTo(0, a + (b - a) * Number(id.split("@")[1]));
+      } else window.scrollTo(0, document.getElementById(id).offsetTop);
     }, id);
-    await page.waitForTimeout(900); // let Lenis settle and the sky update
-    await page.screenshot({ path: `.shots/${vp.w}-${String(i + 1).padStart(2, "0")}-${id}.png` });
+    await page.waitForTimeout(1200); // let Lenis settle and the sky update
+    await page.screenshot({ path: `.shots/${vp.w}-${String(i + 1).padStart(2, "0")}-${id.replace("@", "-")}.png` });
   }
 
   // Case study overlay.

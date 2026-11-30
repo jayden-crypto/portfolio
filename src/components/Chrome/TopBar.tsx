@@ -1,5 +1,5 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { setMode, useFlight } from "@/lib/store";
 import s from "./Chrome.module.css";
 
@@ -10,8 +10,22 @@ const noop = () => () => {};
 export function TopBar() {
   const mode = useFlight((st) => st.mode);
   const mac = useSyncExternalStore(noop, isMac, () => false);
+  const bar = useRef<HTMLDivElement>(null);
+
+  // Per-frame scroll direction, written straight to the DOM (no React render per frame).
+  useEffect(() => {
+    let tucked = false;
+    return useFlight.subscribe((st) => {
+      const next = st.velocity > 40 && st.progress > 0.02 ? true : st.velocity < -40 || st.progress <= 0.02 ? false : tucked;
+      if (next !== tucked && bar.current) {
+        tucked = next;
+        bar.current.toggleAttribute("data-tucked", next);
+      }
+    });
+  }, []);
+
   return (
-    <div className={s.topbar}>
+    <div className={s.topbar} ref={bar}>
       <a className={s.skipContent} href="#main">
         Skip to content
       </a>

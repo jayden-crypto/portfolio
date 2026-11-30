@@ -9,6 +9,12 @@ Status: **approved 2026-11-30**, with the decisions in §0. Phase 1 in progress.
 - **Positioning:** headline "I find where software quietly goes wrong." Support: "Flight software engineer at ARC FLY. My fuzzers found 12 bugs in Python's data engines and 4 issues in local LLM runtimes, and I built the safety layer between a VTOL drone's AI and its flight controller."
 - **Commits** use the GitHub noreply address, set in this repo's local git config only.
 - All Phase 0 defaults are approved.
+
+### Phase 2 notes
+- **No preflight loader.** The HTML is complete and usable at first paint, and the WebGL chunk loads in the background on idle and fades in, so there's nothing to wait for. WP0 stays unbuilt unless a later phase adds a genuinely blocking asset.
+- **The sky is a gradient, so the contrast system checks both ends.** `themeAt()` now picks ink or paper by worst-case contrast across the visible gradient, and the plate turns on only where needed (10–19 km).
+- **GL content may only move away from the text color.** Clouds are lit under ink text, and the cloud layer fades out at 10–14 km, before the text flips to paper.
+- **fps is measured as frame cost, not rAF intervals.** Headless has no vsync.
 Spec: `PORTFOLIO_BRIEF.md`. Conventions: `CLAUDE.md`.
 
 ---

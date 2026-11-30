@@ -6,7 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { themeAt } from "./altitude";
 import { useFlight } from "./store";
-import { WAYPOINTS, altitudeAt, type WaypointId } from "./waypoints";
+import { WAYPOINTS, altitudeAt, flightIndexAt, type WaypointId } from "./waypoints";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -51,6 +51,7 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
     root.style.setProperty("--text", t.text);
     root.style.setProperty("--text-2", t.textMuted);
     root.style.setProperty("--plate", t.plate);
+    root.style.setProperty("--plate-a", t.plateOn ? "1" : "0");
     root.dataset.dark = String(t.dark);
   };
   const tick = () => {
@@ -60,7 +61,13 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
     const altitude = altitudeAt(y, anchors);
     const target = smooth ? Math.min(1, Math.abs(v) / 2600) : 0;
     const throttle = s.throttle + (target - s.throttle) * (target > s.throttle ? 0.18 : 0.06);
-    useFlight.setState({ altitude, velocity: v, throttle, progress: y / Math.max(1, ScrollTrigger.maxScroll(window)) });
+    useFlight.setState({
+      altitude,
+      flightIndex: flightIndexAt(y, anchors),
+      velocity: v,
+      throttle,
+      progress: y / Math.max(1, ScrollTrigger.maxScroll(window)),
+    });
 
     if (smooth) {
       writeTheme(altitude);
@@ -112,7 +119,7 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
       gsap.ticker.remove(raf);
       lenis?.destroy();
       lenis = null;
-      for (const p of ["--sky", "--text", "--text-2", "--plate", "--throttle"]) root.style.removeProperty(p);
+      for (const p of ["--sky", "--text", "--text-2", "--plate", "--plate-a", "--throttle"]) root.style.removeProperty(p);
       delete root.dataset.dark;
     },
   };

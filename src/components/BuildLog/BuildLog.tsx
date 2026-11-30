@@ -48,7 +48,7 @@ export function BuildLog() {
         </div>
 
         {shot ? (
-          <div className={s.timeline}>
+          <div className={`panel ${s.timeline}`}>
             <figure className={s.frame}>
               <picture>
                 <source media="(max-width: 700px)" srcSet={shot.src["390"]} />
@@ -77,8 +77,9 @@ export function BuildLog() {
         ) : null}
 
         {COMMITS.length ? (
-          <ol className={s.commits} aria-label="Latest commits" reversed>
-            {COMMITS.slice(-6)
+          <ol className={`panel ${s.commits}`} aria-label="Latest commits" reversed>
+            {COMMITS.filter((c) => !c.message.startsWith("buildlog:"))
+              .slice(-6)
               .reverse()
               .map((c) => (
                 <li key={c.sha}>

@@ -4,7 +4,7 @@ A single-page portfolio where scrolling is a climb from golden hour to space. On
 
 - **Spec:** `PORTFOLIO_BRIEF.md`. Local only and gitignored. It is the source of truth for content and the quality bar.
 - **Plan:** `PLAN.md`. Tokens, wireframes, scene graph, scroll flow, particle plan, TODO list.
-- **Status:** Phase 1 done (skeleton, content, recruiter mode, scroll + altimeter, palette). Next: Phase 2. Update this line at the end of each phase.
+- **Status:** Phase 2 done (persistent canvas, altitude sky, clouds, stars, spline flythrough, quality tiers, fps probe). Next: Phase 3 (hero fluid reveal). Update this line at the end of each phase.
 - `AGENTS.md` is written by `next dev`. It says to read `node_modules/next/dist/docs/` before using Next APIs; do that, because this Next version differs from older ones.
 
 ## Stack
@@ -34,7 +34,11 @@ npm run images         # sharp: assets-src/projects PNGs → AVIF/WebP plates + 
 npm run depth          # scripts/.venv python: Depth Anything V2 Small → public/assets/me-depth.png
 node scripts/serve.mjs [port]   # serve out/ with clean URLs
 ```
-`npm run fps` (headed GPU Chrome, scripted scroll, frame-time probe, 4× CPU throttle) arrives in Phase 2. Keep this list accurate.
+npm run budget         # after build: initial JS < 200 KB gz (noModule polyfills excluded), three.js not initial
+npm run fps            # after build: GPU (Metal) Chromium, flies the whole page, per-frame cost incl. gl.finish()
+```
+`npm run fps` reports frame **cost** (CPU + GPU per rendered frame, via `?probe`), because headless has no vsync and rAF intervals are meaningless there. It refuses to report if the renderer is software (SwiftShader). It also runs an Android proxy: 390×844, mid tier, 4× CPU throttle (CPU only). Keep this list accurate.
+```
 
 ## Architecture rules
 
@@ -47,6 +51,10 @@ node scripts/serve.mjs [port]   # serve out/ with clean URLs
 - **Shaders** live in `*.glsl.ts` files as `/* glsl */` template strings.
 - **Pure math** (`pid.ts`, `contrast.ts`, `altitude.ts`, `waypoints.ts`) has no three or React imports and is unit-tested.
 - Stop rendering when the tab is hidden. Use on-demand rendering where a section is static (contact).
+- **GL never fights the text.** Every GL material reads the shared sky uniforms in `src/gl/skyState.ts` (from the same `themeAt()` as the DOM), and may only move luminance *away* from the text color (`sky.away`: lighter under ink, darker under paper). The sky itself is a linear-RGB mix of two AA-tested ends. Any new GL layer behind text must follow this rule.
+- Text outside a `.panel` must not exist in flight mode: panels become opaque plates exactly where `plateOn` says the sky can't carry AA (10–19 km today).
+- The `react-hooks/immutability` and `react-hooks/use-memo` lint rules are off for `src/gl/**` only, because R3F mutates three.js objects inside `useFrame` by design.
+- Seeded randomness only (`src/gl/rng.ts`), so screenshots and the build log are reproducible.
 
 ## Content rules
 

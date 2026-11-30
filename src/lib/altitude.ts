@@ -37,43 +37,71 @@ export const AA = 4.5;
 const TARGET = 4.6; // a little margin over AA so rounding to 8-bit never dips under
 
 export type Theme = {
+  /** Sky at the camera's altitude (static-mode section background). */
   sky: string;
-  /** Primary text: ink or paper, whichever contrasts more with the sky. */
+  /** The GL sky is a vertical gradient: what you see looking up and down from this altitude. */
+  skyTop: string;
+  skyBottom: string;
+  /** Primary text: ink or paper, whichever has the better worst-case contrast across the gradient. */
   text: string;
-  /** Secondary text, still ≥ AA on the plate. */
+  /** Secondary text, still ≥ AA on whatever it sits on. */
   textMuted: string;
-  /** Backing behind docked text. Equals the sky unless the sky is too mid-tone for AA. */
+  /** Backing behind docked text, shown only when the bare sky can't carry AA (plateOn). */
   plate: string;
+  plateOn: boolean;
   dark: boolean;
+  /** Which way GL content may move luminance without hurting text: +1 lighter (ink text), -1 darker (paper text). */
+  away: 1 | -1;
 };
 
 const INK = hexToRgb(PALETTE.ink);
 const PAPER = hexToRgb(PALETTE.paper);
 
+/** Half-height of the visible sky gradient, in metres of altitude. */
+export const gradientSpread = (altitude: number) => 600 + 0.12 * altitude;
+
+const minContrast = (c: RGB, bgs: RGB[]) => Math.min(...bgs.map((b) => contrast(c, b)));
+
 export function themeAt(altitude: number): Theme {
   const sky = skyAt(altitude);
-  const useInk = contrast(INK, sky) >= contrast(PAPER, sky);
+  const spread = gradientSpread(altitude);
+  const top = skyAt(altitude + spread);
+  const bottom = skyAt(Math.max(0, altitude - spread));
+  const ends = [sky, top, bottom];
+
+  const useInk = minContrast(INK, ends) >= minContrast(PAPER, ends);
   const text = useInk ? INK : PAPER;
+  const plateOn = minContrast(text, ends) < TARGET;
 
   // Plate: push the sky's OKLab lightness away from the text until AA holds.
   let plate = sky;
-  if (contrast(text, sky) < TARGET) {
+  if (plateOn) {
     const lab = rgbToOklab(sky);
     for (let k = 1; k <= 200; k++) {
-      const L = lab.L + (useInk ? 1 : -1) * k * 0.004;
-      plate = oklabToRgb({ L, a: lab.a, b: lab.b });
+      plate = oklabToRgb({ L: lab.L + (useInk ? 1 : -1) * k * 0.004, a: lab.a, b: lab.b });
       if (contrast(text, plate) >= TARGET) break;
     }
   }
+  const bgs = plateOn ? [plate] : ends;
 
-  // Muted text: as far toward the plate as AA allows, capped at 32%.
+  // Muted text: as far toward the background as AA allows, capped at 32%.
   let muted = text;
   for (let t = 0.32; t > 0; t -= 0.02) {
-    const m = mixOklab(text, plate, t);
-    if (contrast(m, plate) >= TARGET) { muted = m; break; }
+    const m = mixOklab(text, plateOn ? plate : sky, t);
+    if (minContrast(m, bgs) >= TARGET) { muted = m; break; }
   }
 
-  return { sky: rgbToHex(sky), text: rgbToHex(text), textMuted: rgbToHex(muted), plate: rgbToHex(plate), dark: !useInk };
+  return {
+    sky: rgbToHex(sky),
+    skyTop: rgbToHex(top),
+    skyBottom: rgbToHex(bottom),
+    text: rgbToHex(text),
+    textMuted: rgbToHex(muted),
+    plate: rgbToHex(plate),
+    plateOn,
+    dark: !useInk,
+    away: useInk ? 1 : -1,
+  };
 }
 
 /** CSS custom properties for a theme. */
@@ -83,5 +111,6 @@ export function themeVars(t: Theme, prefix = ""): Record<string, string> {
     [`--${prefix}text`]: t.text,
     [`--${prefix}text-2`]: t.textMuted,
     [`--${prefix}plate`]: t.plate,
+    [`--${prefix}plate-a`]: t.plateOn ? "1" : "0",
   };
 }

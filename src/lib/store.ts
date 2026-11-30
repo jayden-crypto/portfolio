@@ -12,24 +12,32 @@ type State = {
   altitude: number;
   velocity: number;
   throttle: number;
+  /** Fractional waypoint index (eased), drives the camera spline. */
+  flightIndex: number;
   // coarse, React-subscribed
   wp: WaypointId;
   mode: Mode;
   reducedMotion: boolean;
   paletteOpen: boolean;
   openSlug: string | null;
+  /** GPU quality tier: decided once, after first paint. "low" means no WebGL at all. */
+  tier: Tier | "unknown";
 };
+
+export type Tier = "high" | "mid" | "low";
 
 export const useFlight = create<State>(() => ({
   progress: 0,
   altitude: 0,
   velocity: 0,
   throttle: 0,
+  flightIndex: 0,
   wp: "ground",
   mode: "flight",
   reducedMotion: false,
   paletteOpen: false,
   openSlug: null,
+  tier: "unknown",
 }));
 
 /** True when the full flight runs: flight mode and no reduced-motion preference. */

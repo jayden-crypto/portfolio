@@ -22,6 +22,7 @@ export function Section({
     "--s-text": t.text,
     "--s-text-2": t.textMuted,
     "--s-plate": t.plate,
+    "--s-plate-a": t.plateOn ? 1 : 0,
     "--s-sky-next": next.sky,
   } as CSSProperties;
   return (

@@ -19,6 +19,7 @@
   --text: var(--ink);
   --text-2: #533b25;
   --plate: var(--golden);
+  --plate-a: 0;
   --throttle: 0;
 
   /* type scale (fluid 390 → 1440) */
@@ -165,12 +166,26 @@ p { text-wrap: pretty; }
   scroll-margin-top: 0;
 }
 .section__inner { max-width: 1240px; margin-inline: auto; }
+/* Panels are invisible unless the sky behind can't carry AA text (see themeAt → plateOn). */
 .panel {
-  background: var(--plate);
+  background: color-mix(in oklab, var(--plate) calc(var(--plate-a) * 100%), transparent);
+  transition: background-color 280ms var(--ease-out);
   border-radius: var(--radius-card);
   padding: var(--s-5);
   margin: calc(var(--s-5) * -1);
 }
+
+/* The WebGL stage sits behind the DOM; the DOM is the truth and stays on top. */
+#shell { position: relative; z-index: 1; }
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 900ms var(--ease-out);
+}
+.stage[data-ready] { opacity: 1; }
 
 /* Flight mode: sections are waypoints with sky between them. */
 html.flying .section:not(.section--ground):not(.section--contact) { padding-block: 22vh; }
@@ -189,6 +204,7 @@ html:not(.flying) .section[data-wp] {
   --text: var(--s-text);
   --text-2: var(--s-text-2);
   --plate: var(--s-plate);
+  --plate-a: var(--s-plate-a);
   color: var(--text);
   background: linear-gradient(var(--s-sky) 0 80%, var(--s-sky-next));
 }

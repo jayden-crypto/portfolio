@@ -13,31 +13,44 @@ describe("altitude color system", () => {
     expect(rgbToHex(skyAt(100000))).toBe("#000000");
   });
 
-  it("body text is AA on its plate at every altitude", () => {
+  // What text actually sits on: the plate when it's on, otherwise any point of the GL sky gradient.
+  const backgrounds = (t: ReturnType<typeof themeAt>) => (t.plateOn ? [t.plate] : [t.sky, t.skyTop, t.skyBottom]).map(hexToRgb);
+
+  it("body text is AA on its background at every altitude", () => {
     for (const a of altitudes) {
       const t = themeAt(a);
-      expect(contrast(hexToRgb(t.text), hexToRgb(t.plate)), `text @ ${a.toFixed(0)} m`).toBeGreaterThanOrEqual(AA);
+      for (const bg of backgrounds(t))
+        expect(contrast(hexToRgb(t.text), bg), `text @ ${a.toFixed(0)} m`).toBeGreaterThanOrEqual(AA);
     }
   });
 
-  it("muted text is AA on its plate at every altitude", () => {
+  it("muted text is AA on its background at every altitude", () => {
     for (const a of altitudes) {
       const t = themeAt(a);
-      expect(contrast(hexToRgb(t.textMuted), hexToRgb(t.plate)), `muted @ ${a.toFixed(0)} m`).toBeGreaterThanOrEqual(AA);
+      for (const bg of backgrounds(t))
+        expect(contrast(hexToRgb(t.textMuted), bg), `muted @ ${a.toFixed(0)} m`).toBeGreaterThanOrEqual(AA);
     }
   });
 
-  it("focus ring (text color) is ≥ 3:1 against the bare sky at every altitude", () => {
+  it("focus ring (text color) is ≥ 3:1 against the bare sky gradient at every altitude", () => {
     for (const a of altitudes) {
       const t = themeAt(a);
-      expect(contrast(hexToRgb(t.text), hexToRgb(t.sky)), `ring @ ${a.toFixed(0)} m`).toBeGreaterThanOrEqual(3);
+      for (const bg of [t.sky, t.skyTop, t.skyBottom])
+        expect(contrast(hexToRgb(t.text), hexToRgb(bg)), `ring @ ${a.toFixed(0)} m`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("GL content may only move away from the text color", () => {
+    for (const a of altitudes) {
+      const t = themeAt(a);
+      expect(t.away).toBe(t.dark ? -1 : 1);
     }
   });
 
   it("each waypoint's static section theme is AA", () => {
     for (const w of WAYPOINTS) {
       const t = themeAt(w.altitude);
-      expect(contrast(hexToRgb(t.text), hexToRgb(t.plate))).toBeGreaterThanOrEqual(AA);
+      for (const bg of backgrounds(t)) expect(contrast(hexToRgb(t.text), bg)).toBeGreaterThanOrEqual(AA);
     }
   });
 });

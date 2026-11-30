@@ -8,12 +8,14 @@ import { FlightLog } from "@/components/FlightLog/FlightLog";
 import { Hangar } from "@/components/Hangar/Hangar";
 import { Hero } from "@/components/Hero/Hero";
 import { Section } from "@/components/Section";
+import { StageMount } from "@/components/StageMount";
 import { Work } from "@/components/Work/Work";
 
 /** The whole flight. Semantic HTML first: everything here works with WebGL off. */
 export function Home({ initialSlug = null }: { initialSlug?: string | null }) {
   return (
     <>
+      <StageMount />
       <div id="shell">
         <TopBar />
         <main id="main">

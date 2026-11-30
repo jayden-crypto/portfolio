@@ -1,0 +1,15 @@
+# Handoff: Altitude portfolio (verify state with `git log --oneline -5` and `git status`)
+- Phases 0–2 shipped. Phase 3 (hero fluid reveal, sensor view, OG image) is committed as "in progress"; finish it before starting Phase 4.
+- Open Phase 3 issue: DOM style-recalc spikes in flight (`npm run fps`: style p95 ~4.8 ms on M2, ~8.5 ms at 4× CPU; GL p95 < 1 ms). Cause: per-frame CSS custom-property writes.
+- Fix so far (verify in `git diff`): theme vars on #shell, not :root (a root write restyles all elements, 1.6 ms even for an unused var); html[data-gl] set after stage fade-in; --throttle on #hero-name only; --sky skipped under data-gl; top bar bg uses --plate; `scripts/restyle-bench.mjs` measures single writes.
+- Next step: band --text-2 and --plate per altitude bucket in `themeAt` (0–10 km by 1 km, 10–40 by 3 km, 40–100 by 10 km; each ≥ 4.6:1 vs ~10 sampled altitudes). `tests/altitude.contrast.test.ts` must pass unchanged.
+- Then: `npm run fps` (target style p95 well under 2 ms), full check loop, review shots, CLAUDE.md status + "theme vars live on #shell" rule, commit, build-log phase 3 frames, push.
+- Decided: WebGL2 + GLSL, not WebGPU (pmndrs postprocessing is WebGL-only). CSS Modules, no Tailwind.
+- Decided: fps is measured as frame cost (`?probe` + gl.finish, now split GL/style/layout), because headless has no vsync.
+- Decided: GL may only move luminance away from the text color (`sky.away`); the contrast test covers both sky-gradient ends.
+- Resume is low-key by the user's choice: Contact link and Cmd+K only, never the hero.
+- Declined by the user: publishing a resume that shows their phone number. The committed resume has none; never add one back.
+- Declined (default the user approved): the typeone peeking chart and the DCKM ablation chart stay off the site; they show claims the brief doesn't make.
+- Commits use the repo-local noreply identity; never change git identity. Before pushing, verify `gh api user --jq .login` is jayden-crypto (a second account is also logged in).
+- A GitHub API 403 during build is the unauthenticated rate limit; the build-log fetch falls back to the committed JSON. Not an error.
+- Open TODOs (PLAN.md §15): bio review, links for One Mobility/sluice/AOI, sluice detail line, card-back roles, site URL after Vercel connect, favicon.

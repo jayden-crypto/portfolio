@@ -115,3 +115,14 @@ npm run fps            # after build: GPU (Metal) Chromium, flies the whole page
 - Don't commit `PORTFOLIO_BRIEF.md`, `NOTES.local.md`, the root `/me.jpg`, `.env*`, `scripts/.venv` or `.DS_Store`. `PLAN.md` and this file are public, so keep local paths, account names and other companies' names out of them.
 - GL text (troika) needs the static woff instance in `public/fonts/`, not the variable woff2.
 - Ask before any decision that changes the concept, adds a cost, or needs an asset only the user can provide.
+
+## Session state (survives compaction and cold starts)
+
+Hooks in `.claude/settings.json`: `save-state.sh` writes `.claude/state/snapshot.md` before compaction (auto-generated, git-ignored); `rehydrate.sh` prints the handoff and snapshot at session start and after compaction.
+
+`.claude/state/handoff.md` is yours to maintain, by hand:
+- Update it **before any compact**, and whenever a significant decision or refusal happens (including what the user declined, and why).
+- Contents: decisions and the reasoning behind them, half-finished work, things explicitly declined, the next concrete step.
+- Keep it **under 20 lines** (rehydrate shows only the first 20). Replace stale lines; don't append history.
+- Use phrasing that doesn't rot: "verify X completed", not "X is running".
+- It's committed to git: commit it alongside the related work.

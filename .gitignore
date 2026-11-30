@@ -50,3 +50,6 @@ __pycache__/
 /playwright-report/
 /.shots/
 /public/gpu-benchmarks/
+
+# Claude Code session snapshot (machine-local, auto-generated)
+/.claude/state/snapshot.md

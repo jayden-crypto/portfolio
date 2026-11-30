@@ -4,7 +4,7 @@ A single-page portfolio where scrolling is a climb from golden hour to space. On
 
 - **Spec:** `PORTFOLIO_BRIEF.md`. Local only and gitignored. It is the source of truth for content and the quality bar.
 - **Plan:** `PLAN.md`. Tokens, wireframes, scene graph, scroll flow, particle plan, TODO list.
-- **Status:** Phase 2 done (persistent canvas, altitude sky, clouds, stars, spline flythrough, quality tiers, fps probe). Next: Phase 3 (hero fluid reveal). Update this line at the end of each phase.
+- **Status:** Phase 3 done (hero fluid reveal, sensor view, OG image, flight restyle fix). Next: Phase 4 (GPGPU particle spine). Update this line at the end of each phase.
 - `AGENTS.md` is written by `next dev`. It says to read `node_modules/next/dist/docs/` before using Next APIs; do that, because this Next version differs from older ones.
 
 ## Stack
@@ -33,12 +33,12 @@ npm run shoot -- --phase N --name "Phase name"   # also writes public/buildlog/ 
 npm run images         # sharp: assets-src/projects PNGs → AVIF/WebP plates + case-study figures
 npm run depth          # scripts/.venv python: Depth Anything V2 Small → public/assets/me-depth.png
 node scripts/serve.mjs [port]   # serve out/ with clean URLs
-```
 npm run budget         # after build: initial JS < 200 KB gz (noModule polyfills excluded), three.js not initial
-npm run fps            # after build: GPU (Metal) Chromium, flies the whole page, per-frame cost incl. gl.finish()
+npm run fps            # after build: GPU (Metal) Chromium; hero with fluid active + full flight; GL / style / layout cost
+npm run og             # after build: render public/og.jpg (1200×630) from the live hero scene
+node scripts/restyle-bench.mjs  # after build: cost of one custom-property write + style flush, per variable and element
 ```
-`npm run fps` reports frame **cost** (CPU + GPU per rendered frame, via `?probe`), because headless has no vsync and rAF intervals are meaningless there. It refuses to report if the renderer is software (SwiftShader). It also runs an Android proxy: 390×844, mid tier, 4× CPU throttle (CPU only). Keep this list accurate.
-```
+`npm run fps` reports frame **cost**, not rAF intervals, because headless has no vsync. Per rendered frame (`?probe`) it splits GL (advance + gl.finish), style recalc and layout, forced right after so DOM work can't hide in the browser's pipeline. It refuses to report on a software renderer (SwiftShader), and also runs an Android proxy: 390×844, mid tier, 4× CPU throttle (CPU only). Keep this list accurate.
 
 ## Architecture rules
 
@@ -51,6 +51,7 @@ npm run fps            # after build: GPU (Metal) Chromium, flies the whole page
 - **Shaders** live in `*.glsl.ts` files as `/* glsl */` template strings.
 - **Pure math** (`pid.ts`, `contrast.ts`, `altitude.ts`, `waypoints.ts`) has no three or React imports and is unit-tested.
 - Stop rendering when the tab is hidden. Use on-demand rendering where a section is static (contact).
+- **Theme variables live on `#shell`, never `:root`.** A style change on the root element restyles the whole document (measured 1.6 ms per write, even for an unused variable); `#shell` restyles only what uses the variable. `#shell` re-declares `color: var(--text)`, because body sits above it. `--throttle` goes on the hero name only. Muted text and the plate are banded by altitude (`themeAt`), so they change about 26 times per climb, not every frame. Never read `window.scrollY` or layout inside the frame loop: use `useFlight.getState().scrollY`.
 - **GL never fights the text.** Every GL material reads the shared sky uniforms in `src/gl/skyState.ts` (from the same `themeAt()` as the DOM), and may only move luminance *away* from the text color (`sky.away`: lighter under ink, darker under paper). The sky itself is a linear-RGB mix of two AA-tested ends. Any new GL layer behind text must follow this rule.
 - Text outside a `.panel` must not exist in flight mode: panels become opaque plates exactly where `plateOn` says the sky can't carry AA (10–19 km today).
 - The `react-hooks/immutability` and `react-hooks/use-memo` lint rules are off for `src/gl/**` only, because R3F mutates three.js objects inside `useFrame` by design.

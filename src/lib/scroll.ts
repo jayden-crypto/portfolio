@@ -19,7 +19,8 @@ export type FlightHandle = { destroy: () => void };
  * uses native scroll and static per-section themes, and only the waypoint + altimeter update.
  */
 export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
-  const root = document.documentElement;
+  // Theme variables live on #shell, not :root (see globals.css): root style changes restyle everything.
+  const root = document.getElementById("shell") ?? document.documentElement;
   const sections = WAYPOINTS.map((w) => ({ w, el: document.getElementById(w.id) })).filter(
     (s): s is { w: (typeof WAYPOINTS)[number]; el: HTMLElement } => !!s.el,
   );
@@ -40,29 +41,31 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
   gsap.ticker.add(raf);
   gsap.ticker.lagSmoothing(0);
 
-  // Per-frame writes. Every write to a :root custom property restyles the whole document, so each variable
-  // is written only when it changes perceptibly (≥ 3/255 in a channel), and --throttle (which re-lays-out
-  // the hero name via font-stretch) only while the name can be on screen.
+  // Per-frame writes. A custom-property write restyles every element that inherits it, so: each theme
+  // variable is written only when it changes perceptibly (≥ 3/255 in a channel; muted text and the plate
+  // are banded by altitude in themeAt, so they change ~26 times per climb); --sky is skipped once WebGL
+  // draws the sky (html[data-gl]); and --throttle goes on the hero name alone, only while it's on screen.
+  const html = document.documentElement;
+  const heroName = document.getElementById("hero-name");
   const written = new Map<string, string>();
   const near = (a: string, b: string) => {
     if (!b) return false;
     for (let i = 1; i < 7; i += 2) if (Math.abs(parseInt(a.slice(i, i + 2), 16) - parseInt(b.slice(i, i + 2), 16)) >= 3) return false;
     return true;
   };
-  const set = (name: string, value: string, colorTolerance = false) => {
+  const set = (name: string, value: string, colorTolerance = false, el: HTMLElement = root) => {
     const prev = written.get(name) ?? "";
     if (value === prev || (colorTolerance && near(value, prev))) return;
     written.set(name, value);
-    root.style.setProperty(name, value);
+    el.style.setProperty(name, value);
   };
   const writeTheme = (altitude: number) => {
     const t = themeAt(altitude);
-    set("--sky", t.sky, true);
+    if (!html.hasAttribute("data-gl")) set("--sky", t.sky, true);
     set("--text", t.text);
     set("--text-2", t.textMuted, true);
     set("--plate", t.plate, true);
     set("--plate-a", t.plateOn ? "1" : "0");
-    if (root.dataset.dark !== String(t.dark)) root.dataset.dark = String(t.dark);
   };
   const HERO_ZONE = 1800; // m: above this the hero name is off screen
 
@@ -84,7 +87,7 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
 
     if (smooth) {
       writeTheme(altitude);
-      set("--throttle", altitude < HERO_ZONE ? String(Math.round(throttle * 50) / 50) : "0");
+      if (heroName) set("--throttle", altitude < HERO_ZONE ? String(Math.round(throttle * 50) / 50) : "0", false, heroName);
     }
   };
   gsap.ticker.add(tick);
@@ -128,8 +131,8 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
       gsap.ticker.remove(raf);
       lenis?.destroy();
       lenis = null;
-      for (const p of ["--sky", "--text", "--text-2", "--plate", "--plate-a", "--throttle"]) root.style.removeProperty(p);
-      delete root.dataset.dark;
+      for (const p of ["--sky", "--text", "--text-2", "--plate", "--plate-a"]) root.style.removeProperty(p);
+      heroName?.style.removeProperty("--throttle");
     },
   };
 }

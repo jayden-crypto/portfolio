@@ -88,3 +88,14 @@ test("site works with JavaScript off", async ({ browser }) => {
   await expect(page.getByRole("link", { name: "framebreaker" })).toHaveAttribute("href", "/work/framebreaker");
   await ctx.close();
 });
+
+test("flight mode: text takes the live theme color at altitude (paper on the high, dark sky)", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveClass(/flying/);
+  await page.evaluate(() => window.scrollTo(0, document.getElementById("hangar")!.offsetTop));
+  // Wait until the scroll engine has flipped the shell's --text to paper.
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.getElementById("shell")!).getPropertyValue("--text").trim().toUpperCase())).toBe("#F5F1EA");
+  // A heading with no color of its own must follow it (it inherits from #shell, not from body).
+  const color = await page.locator("#hangar-title").evaluate((el) => getComputedStyle(el).color);
+  expect(color).toBe("rgb(245, 241, 234)");
+});

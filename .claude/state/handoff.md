@@ -1,9 +1,8 @@
 # Handoff: Altitude portfolio (verify state with `git log --oneline -5` and `git status`)
-- Phases 0–2 shipped. Phase 3 (hero fluid reveal, sensor view, OG image) is committed as "in progress"; finish it before starting Phase 4.
-- Open Phase 3 issue: DOM style-recalc spikes in flight (`npm run fps`: style p95 ~4.8 ms on M2, ~8.5 ms at 4× CPU; GL p95 < 1 ms). Cause: per-frame CSS custom-property writes.
-- Fix so far (verify in `git diff`): theme vars on #shell, not :root (a root write restyles all elements, 1.6 ms even for an unused var); html[data-gl] set after stage fade-in; --throttle on #hero-name only; --sky skipped under data-gl; top bar bg uses --plate; `scripts/restyle-bench.mjs` measures single writes.
-- Next step: band --text-2 and --plate per altitude bucket in `themeAt` (0–10 km by 1 km, 10–40 by 3 km, 40–100 by 10 km; each ≥ 4.6:1 vs ~10 sampled altitudes). `tests/altitude.contrast.test.ts` must pass unchanged.
-- Then: `npm run fps` (target style p95 well under 2 ms), full check loop, review shots, CLAUDE.md status + "theme vars live on #shell" rule, commit, build-log phase 3 frames, push.
+- Phases 0–3 shipped (Phase 3: hero fluid reveal, sensor view, OG image, flight restyle fix). Next: Phase 4, the GPGPU particle spine.
+- Flight restyle fix (verify with `npm run build && npm run fps`): style p95 went from ~4.8 to ~0.2 ms (M2) and ~8.5 to ~0.1 ms (4× CPU). Rule now in CLAUDE.md: theme vars on #shell, never :root.
+- Watch: #shell must keep `color: var(--text)` (body sits above it); the e2e test "live theme color" guards this.
+- Next step: Phase 4. Particle plan is PLAN.md §9; drone dissolve threshold must use the same noise as the mesh shader.
 - Decided: WebGL2 + GLSL, not WebGPU (pmndrs postprocessing is WebGL-only). CSS Modules, no Tailwind.
 - Decided: fps is measured as frame cost (`?probe` + gl.finish, now split GL/style/layout), because headless has no vsync.
 - Decided: GL may only move luminance away from the text color (`sky.away`); the contrast test covers both sky-gradient ends.

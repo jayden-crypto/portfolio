@@ -29,7 +29,8 @@
   min-height: 40px;
   padding: 8px 12px;
   border: 0;
-  background: color-mix(in oklab, var(--sky) 55%, transparent);
+  /* Plate, not sky: --sky stops updating once WebGL draws the sky (see scroll.ts). */
+  background: color-mix(in oklab, var(--plate) 55%, transparent);
   backdrop-filter: blur(10px);
   border-radius: var(--radius-control);
   color: var(--text);

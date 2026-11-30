@@ -62,6 +62,76 @@ export const gradientSpread = (altitude: number) => 600 + 0.12 * altitude;
 
 const minContrast = (c: RGB, bgs: RGB[]) => Math.min(...bgs.map((b) => contrast(c, b)));
 
+/**
+ * Altitude bands for the slow-changing theme colors: 1 km steps to 10 km (the sky changes fastest near the
+ * ground), 3 km to 40 km, 10 km to 100 km. 26 bands for the whole climb.
+ */
+const BANDS: number[] = [
+  ...Array.from({ length: 10 }, (_, i) => i * 1000),
+  ...Array.from({ length: 10 }, (_, i) => 10000 + i * 3000),
+  ...Array.from({ length: 7 }, (_, i) => 40000 + i * 10000),
+];
+
+function bandIndex(altitude: number) {
+  for (let i = BANDS.length - 2; i >= 0; i--) if (altitude >= BANDS[i]) return i;
+  return 0;
+}
+
+const bandCache = new Map<string, { muted: RGB; plate: RGB }>();
+const BAND_SAMPLES = 20;
+
+/**
+ * Muted text and plate for one altitude band and text side, chosen to stay ≥ TARGET against what the text
+ * can sit on at every sampled altitude in the band where that side is in use: the plate where the plate is
+ * on, otherwise the sky and both ends of its visible gradient.
+ */
+function bandColors(band: number, useInk: boolean): { muted: RGB; plate: RGB } {
+  const key = `${band}:${useInk ? "ink" : "paper"}`;
+  const hit = bandCache.get(key);
+  if (hit) return hit;
+
+  const text = useInk ? INK : PAPER;
+  const lo = BANDS[band], hi = BANDS[band + 1];
+  const center = skyAt((lo + hi) / 2);
+
+  // Plate: the band-centre sky, its OKLab lightness pushed away from the text until AA holds.
+  let plate = center;
+  if (contrast(text, plate) < TARGET) {
+    const lab = rgbToOklab(center);
+    for (let k = 1; k <= 250; k++) {
+      plate = oklabToRgb({ L: lab.L + (useInk ? 1 : -1) * k * 0.004, a: lab.a, b: lab.b });
+      if (contrast(text, plate) >= TARGET) break;
+    }
+  }
+
+  // Every background this text side meets inside the band.
+  const bgs: RGB[] = [plate];
+  let anyPlate = false;
+  for (let k = 0; k <= BAND_SAMPLES; k++) {
+    const a = lo + ((hi - lo) * k) / BAND_SAMPLES;
+    const spread = gradientSpread(a);
+    const ends = [skyAt(a), skyAt(a + spread), skyAt(Math.max(0, a - spread))];
+    const sideInk = minContrast(INK, ends) >= minContrast(PAPER, ends);
+    if (sideInk !== useInk) continue;
+    if (minContrast(text, ends) < TARGET) anyPlate = true;
+    else bgs.push(...ends);
+  }
+
+  // Muted text: as far toward the background as AA allows (capped at 32%), against all of them.
+  let muted = text;
+  for (let t = 0.32; t > 0; t -= 0.02) {
+    const m = mixOklab(text, anyPlate ? plate : center, t);
+    if (minContrast(m, bgs) >= TARGET) {
+      muted = m;
+      break;
+    }
+  }
+
+  const out = { muted, plate };
+  bandCache.set(key, out);
+  return out;
+}
+
 export function themeAt(altitude: number): Theme {
   const sky = skyAt(altitude);
   const spread = gradientSpread(altitude);
@@ -73,23 +143,9 @@ export function themeAt(altitude: number): Theme {
   const text = useInk ? INK : PAPER;
   const plateOn = minContrast(text, ends) < TARGET;
 
-  // Plate: push the sky's OKLab lightness away from the text until AA holds.
-  let plate = sky;
-  if (plateOn) {
-    const lab = rgbToOklab(sky);
-    for (let k = 1; k <= 200; k++) {
-      plate = oklabToRgb({ L: lab.L + (useInk ? 1 : -1) * k * 0.004, a: lab.a, b: lab.b });
-      if (contrast(text, plate) >= TARGET) break;
-    }
-  }
-  const bgs = plateOn ? [plate] : ends;
-
-  // Muted text: as far toward the background as AA allows, capped at 32%.
-  let muted = text;
-  for (let t = 0.32; t > 0; t -= 0.02) {
-    const m = mixOklab(text, plateOn ? plate : sky, t);
-    if (minContrast(m, bgs) >= TARGET) { muted = m; break; }
-  }
+  // Muted text and plate are banded by altitude (see bandColors): they change ~26 times per climb instead
+  // of every frame, because each change restyles every element that uses them.
+  const { muted, plate } = bandColors(bandIndex(altitude), useInk);
 
   return {
     sky: rgbToHex(sky),

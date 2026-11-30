@@ -175,8 +175,14 @@ p { text-wrap: pretty; }
   margin: calc(var(--s-5) * -1);
 }
 
-/* The WebGL stage sits behind the DOM; the DOM is the truth and stays on top. */
-#shell { position: relative; z-index: 1; }
+/* The WebGL stage sits behind the DOM; the DOM is the truth and stays on top.
+   In flight, the live theme variables are written on #shell, never on :root: a style change on the root
+   element restyles the whole document (measured: 1.6 ms per write on an M2), while #shell only restyles
+   what actually uses the variables. Until the WebGL sky is up, the shell paints the sky itself. */
+/* `color` must be re-declared here: body sits above #shell and resolves var(--text) to the :root default,
+   and children inherit that computed color instead of re-reading the shell's live --text. */
+#shell { position: relative; z-index: 1; color: var(--text); }
+html.flying:not([data-gl]) #shell { background: var(--sky); }
 .stage {
   position: fixed;
   inset: 0;
@@ -186,13 +192,6 @@ p { text-wrap: pretty; }
   transition: opacity 900ms var(--ease-out);
 }
 .stage[data-ready] { opacity: 1; }
-
-/* In flight the theme already changes smoothly, frame by frame. Color transitions would restart on every
-   element at every theme write and keep the style engine busy for the whole climb, so in flight mode
-   only transforms and opacity animate. */
-html.flying *,
-html.flying *::before,
-html.flying *::after { transition-property: transform, translate, opacity, background-size !important; }
 
 /* Flight mode: sections are waypoints with sky between them. */
 html.flying .section:not(.section--ground):not(.section--contact) { padding-block: 22vh; }

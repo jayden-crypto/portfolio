@@ -17,6 +17,15 @@ import { sky, themeCached } from "./skyState";
 export default function Stage({ tier }: { tier: StageTier }) {
   const q = TIERS[tier];
   const [ready, setReady] = useState(false);
+  // Once the stage has faded in, the shell stops painting its own sky background.
+  useEffect(() => {
+    if (!ready) return;
+    const id = window.setTimeout(() => document.documentElement.setAttribute("data-gl", ""), 950);
+    return () => {
+      window.clearTimeout(id);
+      document.documentElement.removeAttribute("data-gl");
+    };
+  }, [ready]);
   return (
     <div className="stage" data-ready={ready || undefined} aria-hidden="true">
       <Canvas

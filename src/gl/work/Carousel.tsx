@@ -30,8 +30,8 @@ import { cardFragment, cardVertex, genieFragment, genieVertex } from "./work.gls
 
 /**
  * The Work cylinder: eight cards on a turntable, in camera space, laid out over the DOM list's box (which
- * stays in the document as the accessible, focusable mirror and takes the drag). Drag, flick, trackpad
- * swipe or shift-wheel, Previous/Next and arrow keys all drive one spring-damped angle that snaps to a card.
+ * stays in the document as the accessible, focusable mirror and takes the drag). Page scroll turns it
+ * continuously (the Work section is pinned); drag, Previous/Next and arrow keys scroll to a card.
  * The front card flips on hover or keyboard focus (spring, with overshoot). Angular velocity bends the cards
  * and splits their colour channels. Closing a case study folds it back into its slot with a genie.
  */
@@ -42,7 +42,7 @@ const DEPTH = 8; // camera-space distance to the front card
 const GAP = 1.18; // arc length per card, in card widths
 
 // Springs (per second²): the cylinder settles with a small overshoot; the flip overshoots more.
-const K_ROT = 95, C_ROT = 2 * Math.sqrt(K_ROT) * 0.62;
+const K_ROT = 220, C_ROT = 2 * Math.sqrt(K_ROT) * 0.8;
 const K_FLIP = 150, C_FLIP = 2 * Math.sqrt(K_FLIP) * 0.5;
 
 type Card = { mesh: Mesh; mat: ShaderMaterial; flip: number; flipV: number; back: boolean };
@@ -81,7 +81,6 @@ export function Carousel({ textureScale }: { textureScale: number }) {
     geo: { top: 0, left: 0, w: 0, h: 0 },
     rot: 0, vel: 0, ready: false,
     drag: null as null | { id: number; x0: number; y0: number; rot0: number; live: boolean; samples: { t: number; x: number }[] },
-    wheelUntil: 0,
     hover: -1,
     pxPerCard: 400,
     pin: null as null | { secTop: number; span: number; rel: number },
@@ -205,43 +204,23 @@ export function Carousel({ textureScale }: { textureScale: number }) {
       s.hover = -1;
       list.style.cursor = "";
     };
-    // Trackpad swipes (deltaX) and shift-wheel rotate; plain vertical wheel keeps scrolling the page.
-    let wheelTimer = 0;
-    const onWheel = (e: WheelEvent) => {
-      if (!s.ready) return;
-      const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
-      if (!dx) return;
-      e.preventDefault();
-      s.rot += dx / s.pxPerCard;
-      s.vel = 0;
-      s.wheelUntil = performance.now() + 160;
-      window.clearTimeout(wheelTimer);
-      wheelTimer = window.setTimeout(() => {
-        const snap = Math.max(0, Math.min(N - 1, Math.round(s.rot)));
-        s.hold = snap;
-        goToWork(snap);
-      }, 160);
-    };
-
+    // No wheel handler: the page scroll alone turns the turntable (a sideways trackpad swipe must not hijack it).
     list.addEventListener("pointerdown", onDown);
     list.addEventListener("pointermove", onMove);
     list.addEventListener("pointerup", onUp);
     list.addEventListener("pointercancel", onCancel);
     list.addEventListener("pointerleave", onLeave);
-    list.addEventListener("wheel", onWheel, { passive: false });
     list.removeAttribute("data-lenis-prevent-wheel");
 
     return () => {
       alive = false;
       ro.disconnect();
       unsubPin();
-      window.clearTimeout(wheelTimer);
       list.removeEventListener("pointerdown", onDown);
       list.removeEventListener("pointermove", onMove);
       list.removeEventListener("pointerup", onUp);
       list.removeEventListener("pointercancel", onCancel);
       list.removeEventListener("pointerleave", onLeave);
-      list.removeEventListener("wheel", onWheel);
       list.setAttribute("data-lenis-prevent-wheel", "");
       list.style.cursor = "";
       workBridge.active = false;
@@ -336,8 +315,7 @@ export function Carousel({ textureScale }: { textureScale: number }) {
 
     // Rotation: follow the drag, or spring to the requested card along the shortest way round.
     const dragging = !!s.drag?.live;
-    const wheeling = performance.now() < s.wheelUntil;
-    if (!dragging && !wheeling) {
+    if (!dragging) {
       // The pinned scroll is the angle; a hold keeps the card you dragged/clicked to until scroll arrives.
       if (s.hold !== null && Math.abs(f.workScroll - s.hold) < 0.05) s.hold = null;
       const target = s.hold ?? f.workScroll;
@@ -350,7 +328,7 @@ export function Carousel({ textureScale }: { textureScale: number }) {
       s.vel = b.t > a.t ? -((b.x - a.x) / (b.t - a.t)) * 1000 / s.pxPerCard : 0;
     }
 
-    let moving = dragging || wheeling || Math.abs(s.vel) > 0.01;
+    let moving = dragging || Math.abs(s.vel) > 0.01;
 
     if (onScreen) {
       // Front card size in px: as tall as the list's box allows, at the DOM card's proportions.

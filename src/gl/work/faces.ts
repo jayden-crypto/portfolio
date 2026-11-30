@@ -91,11 +91,19 @@ export async function drawFront(p: Project, family: string, scale: number, index
     // Typographic plate: the name cropped at the edge in ember on black, the first four stack items.
     ctx.fillStyle = "#0B0807";
     ctx.fillRect(PAD, PAD, plateW, plateH);
+    // The name, one word per line if needed, sized so the longest line fits: never cropped at the edge.
     ctx.fillStyle = KIND;
-    ctx.font = `800 150px ${family}`;
     (ctx as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = "condensed";
     ctx.textBaseline = "top";
-    ctx.fillText(p.name.split(":")[0].toUpperCase(), PAD + 10, PAD + 12);
+    const words = p.name.split(":")[0].toUpperCase().split(/\s+/);
+    const maxW = plateW - 32, maxH = plateH - 120;
+    ctx.font = `800 100px ${family}`;
+    const oneLine = ctx.measureText(words.join(" ")).width;
+    const lines = (oneLine / 100) * 150 > maxW && words.length > 1 ? words : [words.join(" ")];
+    const widest = Math.max(...lines.map((l) => ctx.measureText(l).width)) / 100; // width per px of font size
+    const size = Math.min(150, maxW / widest, maxH / (lines.length * 0.88));
+    ctx.font = `800 ${size}px ${family}`;
+    lines.forEach((l, i) => ctx.fillText(l, PAD + 16, PAD + 14 + i * size * 0.88));
     (ctx as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = "normal";
     ctx.font = `500 14px ${MONO}`;
     ctx.fillStyle = MUTED;

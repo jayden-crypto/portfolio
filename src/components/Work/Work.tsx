@@ -290,7 +290,7 @@ function Readout({ index, onOpen, onStep }: { index: number; onOpen: (slug: stri
         </button>
       </div>
       <p className={`mono ${s.hint}`} aria-hidden="true">
-        Scroll to turn, drag, or use arrow keys
+        Scroll to turn the cards
       </p>
     </div>
   );

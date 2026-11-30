@@ -10,7 +10,7 @@ export const SITE = {
   linkedin: "https://www.linkedin.com/in/karanveersingh007",
   repo: "https://github.com/jayden-crypto/portfolio",
   resume: { href: "/resume.pdf", download: "Karanveer_Singh_Resume.pdf" },
-  // TODO: set NEXT_PUBLIC_SITE_URL once the Vercel domain exists.
+  // Set on Vercel (Production); local builds fall back to localhost.
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000",
 } as const;
 

@@ -2,7 +2,7 @@
 - Phases 0–9 shipped. Phase 9 is the night-flight redesign the user approved: near-black sky, ember accent, condensed name with letter lift-off, serif and mono roles, pinned scroll-driven Work, HUD. It overrides the brief's palette and its mono ban. Next: stretch goals (FPV mode, sound).
 - Perf (verify with `npm run build && npm run fps` and `npm run lighthouse`): full flight p95 1.8 ms, Android proxy 3.5 ms; Lighthouse desktop 99, mobile 80, CLS 0.001.
 - Watch: #shell must keep `color: var(--text)` (body sits above it); the e2e test "live theme color" guards this.
-- Open: Firefox untested (Playwright Firefox won't launch on this macOS); ask the user to check by hand. Initial JS 198.5 KB of 200 KB, so new client code must be lazy. NEXT_PUBLIC_SITE_URL isn't set on Vercel yet, so OG and sitemap still point at localhost.
+- Open: Firefox untested (Playwright Firefox won't launch on this macOS); ask the user to check by hand. Initial JS 198.5 KB of 200 KB, so new client code must be lazy. NEXT_PUBLIC_SITE_URL is set on Vercel (Production).
 - Decided: WebGL2 + GLSL, not WebGPU (pmndrs postprocessing is WebGL-only). CSS Modules, no Tailwind.
 - Fixed: R3F `advance()` takes seconds; it was given ms until Phase 5 (all sims ran at the dt clamp). Re-tune anything against real-speed screenshots.
 - Decided: fps is measured as frame cost (`?probe` + gl.finish, now split GL/style/layout), because headless has no vsync.
@@ -12,4 +12,4 @@
 - Declined (default the user approved): the typeone peeking chart and the DCKM ablation chart stay off the site; they show claims the brief doesn't make.
 - Commits use the repo-local noreply identity; never change git identity. Before pushing, verify `gh api user --jq .login` is jayden-crypto (a second account is also logged in).
 - A GitHub API 403 during build is the unauthenticated rate limit; the build-log fetch falls back to the committed JSON. Not an error.
-- Open TODOs (PLAN.md §15): bio review, links for One Mobility/sluice/AOI, sluice detail line, card-back roles, site URL after Vercel connect, favicon.
+- Open TODOs (PLAN.md §15): bio review, links for One Mobility/sluice/AOI, sluice detail line, card-back roles, favicon.

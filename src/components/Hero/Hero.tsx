@@ -2,6 +2,8 @@ import { Fragment, type ReactNode } from "react";
 import { CopyEmail } from "@/components/CopyEmail";
 import { Section } from "@/components/Section";
 import { SITE } from "@/content/site";
+import { FuzzName } from "./FuzzName";
+import { LocalTime } from "./LocalTime";
 import s from "./Hero.module.css";
 
 const PORTRAIT = (ext: string) => [480, 800, 1200].map((w) => `/assets/me-${w}.${ext} ${w}w`).join(", ");
@@ -12,7 +14,7 @@ function Letters({ word, start }: { word: string; start: number }) {
   return (
     <span className={s.word} aria-hidden="true">
       {[...word].map((ch, i) => (
-        <span key={i} className={s.letter} style={{ ["--i" as string]: start + i }}>
+        <span key={i} className={s.letter} data-letter="" style={{ ["--i" as string]: start + i }}>
           {ch}
         </span>
       ))}
@@ -42,7 +44,9 @@ export function Hero() {
           <span className={s.status}>
             <span className={s.live} aria-hidden="true" /> Open to software and data roles
           </span>
-          <span className={s.metaPlace}>Patiala, Punjab</span>
+          <span className={s.metaPlace}>
+            <LocalTime place="Patiala, Punjab" />
+          </span>
         </div>
 
         <h1 id="hero-name" className={s.name} tabIndex={-1} aria-label="Karanveer Singh" data-text-zone="">
@@ -53,6 +57,7 @@ export function Hero() {
             <Letters word="Singh" start={9} />
           </span>
         </h1>
+        <FuzzName />
 
         <div className={s.lower}>
           <div className={s.copy} data-text-zone="">

@@ -42,6 +42,7 @@ const DT = 1 / 120;
 const DEPTH = 9; // camera-space distance of the stage's front face
 const BOX_D = 1.2; // m, front to back
 const INK = "#15110D", PAPER = "#F2EEE6";
+const LETTER_STOCK = "#141010", LETTER_EDGE = "#2A2420"; // the floor word: dark blocks, paper glyphs
 
 type Token = { body: RAPIER.RigidBody; mesh: Mesh; mass: number };
 
@@ -79,7 +80,7 @@ export default function HangarScene() {
   const shadowRef = useRef<Mesh>(null);
   const props = useRef<(Object3D | null)[]>([]);
   // What the render needs, handed over once the world is built (the mutable sim state stays in `st`).
-  const [scene, setScene] = useState<{ box: { w: number; h: number }; tokens: Token[] } | null>(null);
+  const [scene, setScene] = useState<{ box: { w: number; h: number }; tokens: Token[]; letters: Mesh[] } | null>(null);
 
   const st = useRef({
     stage: null as HTMLElement | null,
@@ -87,6 +88,8 @@ export default function HangarScene() {
     world: null as RAPIER.World | null,
     drone: null as RAPIER.RigidBody | null,
     tokens: [] as Token[],
+    letters: [] as Mesh[],
+    base: 0,
     ctrl: new QuadController(),
     box: { w: 2.5, h: 1.6 },
     ppm0: 300,
@@ -162,8 +165,57 @@ export default function HangarScene() {
       wall(W, H, t, 0, H / 2, -BOX_D - t);
       wall(W, H, t, 0, H / 2, t);
 
+      // The floor is the word: H A N G A R as fixed blocks at their real glyph widths, across the stage's
+      // whole depth. The stack and the drone stand on the letters, not on a slab.
+      const family = getComputedStyle(document.body).fontFamily;
+      const lctx = document.createElement("canvas").getContext("2d")!;
+      const condensed = (c: CanvasRenderingContext2D) => ((c as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = "condensed");
+      lctx.font = `800 100px ${family}`;
+      condensed(lctx);
+      const WORD = [..."HANGAR"];
+      const adv = WORD.map((ch) => lctx.measureText(ch).width);
+      const capPx = lctx.measureText("H").actualBoundingBoxAscent || 72;
+      // Font size in metres: fill ~92% of the width, but never taller than 34% of the stage.
+      const F = Math.min((W * 0.92 * 100) / adv.reduce((a, b) => a + b, 0), (H * 0.34 * 100) / (capPx * 1.16));
+      const base = (capPx / 100) * F * 1.16; // letter block height = the new floor level
+      const GAP = Math.max(0.012, F * 0.012);
+      let lx = -(adv.reduce((a, b) => a + b, 0) / 100) * F / 2;
+      s.letters = WORD.map((ch, i) => {
+        const w = (adv[i] / 100) * F - GAP, d = BOX_D - 0.02;
+        const cx = lx + (adv[i] / 100) * F / 2;
+        lx += (adv[i] / 100) * F;
+        world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, base / 2, d / 2).setTranslation(cx, base / 2, -BOX_D / 2).setFriction(0.7).setRestitution(0.2));
+        // Front face: the glyph in paper on dark stock, drawn at screen resolution.
+        const k2 = 2, wPx = w * ppm, hPx = base * ppm;
+        const c = document.createElement("canvas");
+        c.width = Math.round(wPx * k2);
+        c.height = Math.round(hPx * k2);
+        const ctx = c.getContext("2d")!;
+        ctx.scale(k2, k2);
+        ctx.fillStyle = LETTER_STOCK;
+        ctx.fillRect(0, 0, wPx, hPx);
+        ctx.fillStyle = PAPER;
+        ctx.font = `800 ${F * ppm}px ${family}`;
+        condensed(ctx);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "alphabetic";
+        ctx.fillText(ch, wPx / 2, hPx - (hPx - (capPx / 100) * F * ppm) / 2);
+        const tex = new CanvasTexture(c);
+        tex.colorSpace = SRGBColorSpace;
+        tex.minFilter = LinearFilter;
+        tex.generateMipmaps = false;
+        // A touch of self-light so the glyphs read as paper, not grey, under the hangar's key light.
+        const face = new MeshStandardMaterial({ map: tex, roughness: 0.6, emissive: new Color("#ffffff"), emissiveMap: tex, emissiveIntensity: 0.35 });
+        const edge = new MeshStandardMaterial({ color: new Color(LETTER_EDGE), roughness: 0.7 });
+        const mesh = new Mesh(new RoundedBoxGeometry(w, base, d, 2, Math.min(w, base) * 0.03), [edge, edge, edge, edge, face, edge]);
+        mesh.position.set(cx, base / 2, -BOX_D / 2);
+        return mesh;
+      });
+      s.base = base;
+      const wordHalf = ((adv.reduce((a, b) => a + b, 0) / 100) * F) / 2; // the stacks stay on the word
+
       // The drone, at its hover point, with the hangar airframe collider (tested in pid.test.ts).
-      const target: V3 = [0, H * 0.55, -0.45];
+      const target: V3 = [0, base + (H - base) * 0.5, -0.45];
       s.ctrl.target = target;
       const drone = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(...target).setCanSleep(false));
       world.createCollider(RAPIER.ColliderDesc.cuboid(0.42, 0.05, 0.42).setMass(QUAD.mass).setFriction(0.5).setRestitution(0.3), drone);
@@ -171,7 +223,6 @@ export default function HangarScene() {
 
       // Tokens: sized like the DOM tokens at this scale, built as tidy brick stacks either side of the drone's
       // column (never under it), resting and asleep, so the first click or flick is what knocks them down.
-      const family = getComputedStyle(document.body).fontFamily;
       // Bold slabs: bigger on wide stages, smaller on narrow ones so the stacks stay low beside the drone.
       const k = s.geo.w < 600 ? 0.75 : 1.45;
       const fontPx = 18 * k;
@@ -187,17 +238,18 @@ export default function HangarScene() {
         const w = wPx / ppm, h = hPx / ppm, d = h * 0.7;
         const right = i % 2 === 1, slot = (i >> 1) % 2;
         const pile = piles[(right ? 2 : 0) + slot];
-        const span = W / 2 - 0.04 - keep; // room in this lane
+        const edge = Math.min(W / 2 - 0.04, wordHalf - 0.02);
+        const span = edge - keep; // room in this lane, on top of the letters
         const stagger = pile.row % 2 ? Math.min(0.12, span * 0.1) : 0; // bricks, not columns
         if (pile.cursor > 0 && stagger + pile.cursor + w > span) { pile.cursor = 0; pile.row++; }
         const off = (pile.row % 2 ? Math.min(0.12, span * 0.1) : 0) + pile.cursor;
         pile.cursor += w + 0.01;
         // Distance from the column edge to the token's centre, kept inside the side wall.
-        const reach = Math.min(off + w / 2, W / 2 - 0.02 - w / 2 - keep);
+        const reach = Math.max(w / 2, Math.min(off + w / 2, edge - w / 2 - keep));
         const px = right ? keep + reach : -keep - reach;
         const body = world.createRigidBody(
           RAPIER.RigidBodyDesc.dynamic()
-            .setTranslation(px, h / 2 + pile.row * (h + 0.002) + 0.001, SLOTS_Z[slot])
+            .setTranslation(px, base + h / 2 + pile.row * (h + 0.002) + 0.001, SLOTS_Z[slot])
             .setSleeping(true),
         );
         world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setDensity(45).setFriction(0.6).setRestitution(0.3), body);
@@ -211,7 +263,7 @@ export default function HangarScene() {
       });
 
       s.world = world;
-      setScene({ box: s.box, tokens: s.tokens });
+      setScene({ box: s.box, tokens: s.tokens, letters: s.letters });
       useFlight.setState({ hangarGL: true });
     })();
 
@@ -296,6 +348,13 @@ export default function HangarScene() {
         (t.mesh.material as MeshStandardMaterial[]).forEach((m) => {
           m.map?.dispose();
           m.dispose();
+        });
+      });
+      s.letters.forEach((m) => {
+        m.geometry.dispose();
+        (m.material as MeshStandardMaterial[]).forEach((mat) => {
+          mat.map?.dispose();
+          mat.dispose();
         });
       });
       s.world?.free();
@@ -384,8 +443,8 @@ export default function HangarScene() {
       // Contact shadow on the floor: tighter and darker as it gets lower.
       const sh = shadowRef.current;
       if (sh) {
-        const hgt = Math.max(0, p.y);
-        sh.position.set(p.x, 0.002, p.z);
+        const hgt = Math.max(0, p.y - s.base);
+        sh.position.set(p.x, s.base + 0.002, p.z);
         sh.scale.setScalar(0.9 + hgt * 0.35);
         (sh.material as MeshBasicMaterial).opacity = MathUtils.clamp(0.32 - hgt * 0.12, 0.06, 0.32);
       }
@@ -402,6 +461,9 @@ export default function HangarScene() {
         {/* Floor: a faint paper plane, and the drone's contact shadow. */}
         <mesh geometry={parts.floorGeo} material={parts.floorMat} rotation-x={-Math.PI / 2} position={[0, 0, -BOX_D / 2]} scale={[scene.box.w, BOX_D, 1]} />
         <mesh ref={shadowRef} geometry={parts.shadowGeo} material={parts.shadowMat} rotation-x={-Math.PI / 2} />
+        {scene.letters.map((m, i) => (
+          <primitive key={`l${i}`} object={m} />
+        ))}
         {scene.tokens.map((t, i) => (
           <primitive key={i} object={t.mesh} />
         ))}

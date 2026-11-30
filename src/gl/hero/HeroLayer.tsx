@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef } from "react";
 import {
   Color,
   LinearFilter,
-  MathUtils,
   Mesh,
   NoColorSpace,
   OrthographicCamera,
@@ -191,9 +190,8 @@ export function HeroLayer({ fluid }: { fluid: FluidOptions }) {
     pending: [] as { x: number; y: number; vx: number; vy: number }[],
     lastInput: -1e9,
     pointer: new Vector2(0.5, 0.5),
-    ghost: new Vector2(0.5, 0.5),
     radius: 0,
-    bornAt: -1,
+    shownAt: -1,
     // Cached geometry: document-space top/left and size. Reading getBoundingClientRect() every frame
     // would force a full style + layout pass (the scroll engine rewrites :root variables each frame).
     geo: { top: 0, left: 0, width: 0, height: 0 },
@@ -301,23 +299,8 @@ export function HeroLayer({ fluid }: { fluid: FluidOptions }) {
       sim.splat(p.x, p.y, p.vx, p.vy, Math.min(1.1, 0.25 + speed * 0.5));
     }
 
-    // Ghost cursor: after 2.5 s without input (and from the start), a slow autonomous wander,
-    // so touch visitors and first-time visitors see the reveal without doing anything.
-    if (s.bornAt < 0) s.bornAt = st.clock.elapsedTime;
-    const age = st.clock.elapsedTime - s.bornAt;
-    if (performance.now() - s.lastInput > 2500) {
-      // Opening sweep: bold for the first ~3 s so the effect lands inside the first five seconds,
-      // then a gentle idle wander.
-      const intro = 1 - MathUtils.smoothstep(age, 2.5, 5);
-      const t = age * 0.55 + 0.4;
-      const gx = 0.5 + 0.3 * Math.sin(t * 1.3) + 0.06 * Math.sin(t * 3.1);
-      const gy = 0.56 + 0.26 * Math.sin(t * 0.9 + 1.2) + 0.05 * Math.cos(t * 2.3);
-      const t2 = t + 0.01;
-      const vx = (0.5 + 0.3 * Math.sin(t2 * 1.3) + 0.06 * Math.sin(t2 * 3.1) - gx) / (0.01 / 0.55);
-      const vy = (0.56 + 0.26 * Math.sin(t2 * 0.9 + 1.2) + 0.05 * Math.cos(t2 * 2.3) - gy) / (0.01 / 0.55);
-      sim.splat(gx, gy, vx, vy, 0.16 + 0.3 * intro, 0.0019 + 0.0016 * intro);
-      s.pointer.lerp(s.ghost.set(gx, gy), 0.05);
-    }
+    // No ghost cursor: the sensor view appears only where a visitor points or drags (a first impression
+    // shouldn't be a glitched face).
     sim.step(dt);
     material.uniforms.uMask.value = sim.mask;
 
@@ -337,7 +320,12 @@ export function HeroLayer({ fluid }: { fluid: FluidOptions }) {
     st.gl.render(scene, camera);
     st.gl.autoClear = autoClear;
 
-    if (!fig.hasAttribute("data-gl")) fig.setAttribute("data-gl", "");
+    // Hand over from the DOM photo only once the stage has finished fading in (900 ms), so the photo never
+    // blinks to an empty frame; the img then crossfades out over the identical GL photo.
+    if (!fig.hasAttribute("data-gl")) {
+      if (s.shownAt < 0 && fig.ownerDocument.querySelector(".stage[data-ready]")) s.shownAt = performance.now();
+      if (s.shownAt >= 0 && performance.now() - s.shownAt > 950) fig.setAttribute("data-gl", "");
+    }
   }, 2);
 
   return null;

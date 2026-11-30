@@ -170,8 +170,15 @@ test("Launch to contact: the jump lands on Contact with focus on its heading", a
   await page.evaluate(() => window.scrollTo(0, document.getElementById("build-log")!.offsetTop));
   const gl = await page.waitForSelector(".stage[data-ready]", { timeout: 20000 }).then(() => true, () => false);
   test.skip(!gl, "this browser couldn't start the WebGL stage");
+  // Record the jump as it happens: at 0.7 s it can start and end between two polls under load.
+  await page.evaluate(() => {
+    const w = window as Window & { __sawHyper?: boolean };
+    new MutationObserver(() => {
+      if (document.documentElement.hasAttribute("data-hyper")) w.__sawHyper = true;
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-hyper"] });
+  });
   await page.getByRole("button", { name: "Launch to contact" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-hyper", "");
+  await expect.poll(() => page.evaluate(() => (window as Window & { __sawHyper?: boolean }).__sawHyper === true)).toBe(true);
   await expect(page.locator("html")).not.toHaveAttribute("data-hyper", "", { timeout: 5000 });
   await expect(page.locator("#contact-title")).toBeFocused();
 });

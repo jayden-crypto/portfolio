@@ -7,7 +7,7 @@ import s from "./Hero.module.css";
 const PORTRAIT = (ext: string) => [480, 800, 1200].map((w) => `/assets/me-${w}.${ext} ${w}w`).join(", ");
 const SIZES = "(max-width: 860px) calc(100vw - 32px), 30vw";
 
-/** Letters as separate spans so each can lift off on its own (CSS, driven by --lift from the scroll engine). */
+/** Letters as separate spans so each can lift off on its own (a scroll-driven CSS animation; see Hero.module.css). */
 function Letters({ word, start }: { word: string; start: number }) {
   return (
     <span className={s.word} aria-hidden="true">

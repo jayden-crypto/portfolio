@@ -19,7 +19,6 @@
   --text-2: #c7c0ba;
   --plate: var(--dusk);
   --plate-a: 0;
-  --throttle: 0;
 
   /* type scale (fluid 390 → 1440) */
   --t-display: clamp(4rem, 13vw, 13.5rem);
@@ -143,10 +142,13 @@ p { text-wrap: pretty; }
   line-height: 1.2;
   text-decoration: none;
   cursor: pointer;
-  transition: transform 420ms var(--spring-snappy), background-color 160ms, color 160ms;
+  /* Hover is a quiet step (150 ms ease); press is a crisp scale (120 ms). No overshoot on UI. */
+  transition: transform 150ms ease, background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
-.btn:hover { transform: translateY(-2px); }
-.btn:active { transform: translateY(0) scale(0.98); transition-duration: 90ms; }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover { transform: translateY(-2px); }
+}
+.btn:active { transform: scale(0.97); transition: transform 120ms var(--ease-out); }
 .btn--ghost { --_bg: transparent; --_fg: var(--text); --_bd: var(--line); }
 .btn--ghost:hover { --_bg: var(--text); --_fg: var(--ink); --_bd: var(--text); }
 
@@ -223,13 +225,13 @@ html.flying #work[data-pin] { height: calc(100svh + 7 * 55svh); padding-block: 0
 html.flying #work[data-pin] > .section__inner { height: 100%; max-width: none; }
 
 /* Flight mode: sections are waypoints with sky between them. */
-html.flying .section:not(.section--ground):not(.section--contact) { padding-block: 22vh; }
+html.flying .section:not(.section--ground):not(.section--contact) { padding-block: 10vh; }
 
 /* Keep content clear of the altimeter rail on wide screens. */
 @media (min-width: 761px) {
   .section { padding-right: calc(var(--gutter) + var(--rail)); }
 }
-html.flying .takeoff { height: 70vh; }
+html.flying .takeoff { height: 40vh; }
 .takeoff { height: 0; position: relative; }
 .drone-away { position: absolute; top: 18%; right: 26%; width: 150px; height: 70px; pointer-events: none; }
 @media (max-width: 760px) { .drone-away { right: 30%; width: 120px; } }
@@ -247,8 +249,10 @@ html:not(.flying) .section[data-wp] {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* Fewer, gentler animations, not none: movement goes, short fades and colour changes stay (≤ 150 ms). */
   *, *::before, *::after {
     animation-duration: 1ms !important;
-    transition-duration: 1ms !important;
+    transition-property: opacity, color, background-color, border-color, outline-color !important;
+    transition-duration: 150ms !important;
   }
 }

@@ -120,14 +120,14 @@ export function Drone() {
 
     // Take-off. Wide layouts fly in screen space, so the drone stays in view at any scroll speed: it holds where
     // it hovered while the hero scrolls away under it, glides to the take-off spot (the #drone-away anchor's
-    // column, 40% down the screen, open sky by then), and burns out over most of a screen of scrolling.
+    // column, 40% down the screen, open sky by then), and burns out by ~85% of a screen of scrolling, before Flight log arrives.
     // Narrow layouts stack the portrait between the two anchors, so there the drone burns where it hovers,
     // driven by its own screen position (55% → 12% of the viewport), so the burn is always in view.
     const narrow = size.width < 761;
     const sv = f.scrollY / size.height; // scroll in screens
-    const go = away.el && !narrow ? MathUtils.smootherstep(sv, 0.04, 0.85) : 0;
+    const go = away.el && !narrow ? MathUtils.smootherstep(sv, 0.04, 0.6) : 0;
     const homeY = (home.top + home.h / 2 - f.scrollY) / size.height;
-    const d = (narrow ? 1 - MathUtils.smoothstep(homeY, 0.12, 0.55) : MathUtils.smoothstep(sv, 0.55, 1.15)) * 1.08;
+    const d = (narrow ? 1 - MathUtils.smoothstep(homeY, 0.12, 0.55) : MathUtils.smoothstep(sv, 0.4, 0.85)) * 1.08;
     drone.dissolve.value = d;
     g.visible = d < 1.05 && f.altitude < 4000;
     if (!g.visible) return;

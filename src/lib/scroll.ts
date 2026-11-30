@@ -13,6 +13,8 @@ gsap.registerPlugin(ScrollTrigger);
 let lenis: Lenis | null = null;
 // `holdUntil`: while goToWork's scroll runs, the index stays on the requested card. A time limit, not just
 // onComplete, because a user scroll interrupts Lenis's scrollTo and its onComplete never fires.
+const SCROLL_TIMELINE = typeof CSS !== "undefined" && CSS.supports("animation-timeline: scroll()");
+
 const work = { top: 0, span: 1, n: 0, holdUntil: 0 };
 
 export type FlightHandle = { destroy: () => void };
@@ -57,7 +59,7 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
   // Per-frame writes. A custom-property write restyles every element that inherits it, so: each theme
   // variable is written only when it changes perceptibly (≥ 3/255 in a channel; muted text and the plate
   // are banded by altitude in themeAt, so they change ~26 times per climb); --sky is skipped once WebGL
-  // draws the sky (html[data-gl]); and --throttle goes on the hero name alone, only while it's on screen.
+  // draws the sky (html[data-gl]).
   const html = document.documentElement;
   const heroName = document.getElementById("hero-name");
   const written = new Map<string, string>();
@@ -90,14 +92,12 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
     const target = smooth ? Math.min(1, Math.abs(v) / 2600) : 0;
     const throttle = s.throttle + (target - s.throttle) * (target > s.throttle ? 0.18 : 0.06);
     const flightIndex = flightIndexAt(y, anchors);
-    // Scrolling gradually out of the Build log toward Contact launches the jump. Programmatic jumps
-    // (nav, tests) cross the threshold in one frame from far away and don't count.
-    if (smooth && !s.hyper && v > 0 && s.flightIndex >= 5.0 && s.flightIndex < JUMP_AT && flightIndex >= JUMP_AT) launch();
     if (s.workGL && work.n > 1) {
       const ws = Math.min(1, Math.max(0, (y - work.top) / work.span)) * (work.n - 1);
-      const wi = Math.round(ws);
       if (Math.abs(ws - s.workScroll) > 1e-4) useFlight.setState({ workScroll: ws });
-      if (wi !== s.workIndex && performance.now() > work.holdUntil) useFlight.setState({ workIndex: wi });
+      // Hysteresis: switch the readout only once the next card is clearly in front (no flicker at the halfway
+      // point, and the words don't run ahead of the card).
+      if (Math.abs(ws - s.workIndex) > 0.6 && performance.now() > work.holdUntil) useFlight.setState({ workIndex: Math.round(ws) });
     }
     useFlight.setState({
       altitude,
@@ -110,9 +110,9 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
 
     if (smooth) {
       writeTheme(altitude);
-      if (heroName && altitude < HERO_ZONE) {
-        set("--throttle", String(Math.round(throttle * 50) / 50), false, heroName);
-        // Lift-off: 0 → 1 over the first screen of scroll (letters leave one by one; see Hero.module.css).
+      // Lift-off fallback for browsers without scroll-driven animations (see Hero.module.css): 0 → 1 over the
+      // first screen. Where animation-timeline works, the browser drives the letters and this never runs.
+      if (heroName && !SCROLL_TIMELINE && altitude < HERO_ZONE) {
         set("--lift", String(Math.round(Math.min(1, y / innerHeight) * 200) / 200), false, heroName);
       }
     }
@@ -159,7 +159,6 @@ export function startFlight({ smooth }: { smooth: boolean }): FlightHandle {
       lenis?.destroy();
       lenis = null;
       for (const p of ["--sky", "--text", "--text-2", "--plate", "--plate-a"]) root.style.removeProperty(p);
-      heroName?.style.removeProperty("--throttle");
       heroName?.style.removeProperty("--lift");
     },
   };
@@ -191,13 +190,12 @@ export function goToWork(i: number) {
   return idx;
 }
 
-/** Fractional waypoint index at which scrolling down from the Build log launches the jump. */
-const JUMP_AT = 5.4;
-const JUMP_SECONDS = 1.2;
+// Only the Launch button and Contact in the altimeter/palette jump; scrolling never does (no scroll-jacking).
+const JUMP_SECONDS = 0.7;
 
 /**
  * The hyperspace jump to Contact: scroll locks, the content steps back, the GL stretches the particle
- * spine into streaks (FOV ramp, radial blur, chromatic aberration, bloom) for ~1.2 s, then a clean cut:
+ * spine into streaks (FOV ramp, radial blur, chromatic aberration, bloom) for 0.7 s, then a clean cut:
  * the page is at Contact and focus is on its heading. Without the flight or WebGL it's a plain fly-to.
  */
 export function launch(): void {

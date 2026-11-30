@@ -39,9 +39,11 @@
     0 0 0 1px #2a2420,
     0 2px 0 0 #2a2420,
     0 3px 0 0 #c4bba9;
-  transition: transform 520ms var(--spring-snappy);
+  transition: transform 200ms var(--ease-out);
 }
-.card:hover { transform: translateY(-4px) rotate(-0.4deg); }
+@media (hover: hover) and (pointer: fine) {
+  .card:hover { transform: translateY(-2px); }
+}
 .card:has(.stretched:focus-visible) { outline: 2px solid var(--text); outline-offset: 4px; }
 
 .plate {
@@ -125,9 +127,11 @@
   text-transform: uppercase;
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
-  animation: swap 520ms var(--spring-soft) both;
+  /* Entry only, interruptible: a short fade-up when the title changes (it's keyed by slug, so each card's
+     title mounts fresh). A keyframe restarted on every change and left titles half-faded on fast scrolls. */
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+  @starting-style { opacity: 0; transform: translateY(0.2em); }
 }
-@keyframes swap { from { opacity: 0; transform: translateY(0.35em); clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -10% 0); } }
 .nowLine { color: var(--text-2); max-width: 44ch; }
 .nowStack { line-height: 1.7; }
 .nowActions { display: flex; flex-wrap: wrap; gap: var(--s-3); }

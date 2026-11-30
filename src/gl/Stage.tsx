@@ -11,7 +11,6 @@ import { Spine } from "./particles/Spine";
 import { Carousel } from "./work/Carousel";
 import { makeHyperPost } from "./hyperspace/post";
 import { Streaks } from "./hyperspace/Streaks";
-import { Hud } from "./hud/Hud";
 import { HeroLayer } from "./hero/HeroLayer";
 import { FlightCamera } from "./flight/FlightCamera";
 import { TIERS, type StageTier } from "./quality";
@@ -57,7 +56,6 @@ export default function Stage({ tier }: { tier: StageTier }) {
         <Carousel textureScale={q.cardTexture} />
         <HangarMount />
         <Streaks count={q.streaks} />
-        <Hud particles={q.particles * q.particles} />
         <HeroLayer fluid={q.fluid} />
       </Canvas>
     </div>

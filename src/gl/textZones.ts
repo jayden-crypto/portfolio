@@ -89,15 +89,3 @@ export function writeZones(out: Float32Array, viewW: number, viewH: number, dpr:
   }
   return n;
 }
-
-/** On-screen text zones as viewport CSS rects (left, top, right, bottom), for 2D overlays. */
-export function zonesCSS(viewH: number) {
-  const sy = useFlight.getState().scrollY;
-  const out: [number, number, number, number][] = [];
-  for (const z of zones) {
-    const top = zoneTop(z, sy);
-    if (top + z.h < 0 || top > viewH || z.w === 0) continue;
-    out.push([z.left, top, z.left + z.w, top + z.h]);
-  }
-  return out;
-}

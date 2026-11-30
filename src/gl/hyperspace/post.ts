@@ -1,5 +1,5 @@
 // The hyperspace post pass: radial blur, radial chromatic aberration and a cheap bloom, in one full-screen
-// shader. It exists only during the ~1.2 s jump; the rest of the time the scene renders straight to screen.
+// shader. It exists only during the 0.7 s jump; the rest of the time the scene renders straight to screen.
 import {
   BufferAttribute,
   BufferGeometry,

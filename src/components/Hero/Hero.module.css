@@ -38,21 +38,30 @@
   text-transform: uppercase;
   letter-spacing: -0.012em;
   margin-left: -0.035em;
-  /* Throttle: the name leans into the climb with scroll speed (transform only: no relayout). */
-  transform: skewX(calc(var(--throttle) * -9deg));
-  transform-origin: 0 100%;
 }
 .line1, .line2 { display: block; white-space: nowrap; }
 .word { display: inline-block; }
-/* Lift-off: as the visitor starts scrolling, the letters leave one by one (staggered by --i), rising
-   and tipping like a pad of drones taking off; scrolling back lands them. --lift is 0 → 1 over the
-   first screen, written on the name by the scroll engine. */
-.letter {
-  display: inline-block;
-  --t: clamp(0, calc(var(--lift, 0) * 1.9 - var(--i) * 0.07), 1);
-  transform: translateY(calc(var(--t) * -1 * var(--nfs) * 1.4)) rotate(calc(var(--t) * (var(--i) * 7deg - 45deg)));
-  opacity: calc(1 - var(--t) * 0.85);
-  will-change: transform;
+/* Lift-off: as the visitor starts scrolling, the letters leave one by one (staggered by --i), rising and
+   tipping like a pad of drones taking off; scrolling back lands them. Flight mode only. The browser drives it
+   from the scroll position (animation-timeline), so nothing restyles the letters from script; where that
+   isn't supported, the scroll engine writes --lift (0 → 1 over the first screen) instead. */
+.letter { display: inline-block; }
+@keyframes lift {
+  to { transform: translateY(calc(var(--nfs) * -1.4)) rotate(calc(var(--i) * 7deg - 45deg)); opacity: 0.15; }
+}
+@supports (animation-timeline: scroll()) {
+  :global(html.flying) .letter {
+    animation: lift linear both;
+    animation-timeline: scroll(root);
+    animation-range: calc(var(--i) * 3.68vh) calc(52.6vh + var(--i) * 3.68vh);
+  }
+}
+@supports not (animation-timeline: scroll()) {
+  .letter {
+    --t: clamp(0, calc(var(--lift, 0) * 1.9 - var(--i) * 0.07), 1);
+    transform: translateY(calc(var(--t) * -1 * var(--nfs) * 1.4)) rotate(calc(var(--t) * (var(--i) * 7deg - 45deg)));
+    opacity: calc(1 - var(--t) * 0.85);
+  }
 }
 
 /* ── Below the name: copy on the left, the portrait rising beside SINGH on the right ── */
@@ -115,7 +124,7 @@
 .portrait[data-gl] { background: transparent; touch-action: pan-y; cursor: crosshair; }
 .portrait[data-gl] img { opacity: 0; }
 .portrait picture { display: contents; }
-.portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.portrait img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; transition: opacity 400ms var(--ease-out); } /* crossfade, no blink */
 .caption {
   position: absolute;
   inset: auto 0 0 0;

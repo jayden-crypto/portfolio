@@ -7,5 +7,14 @@
       "390": "/buildlog/01-skeleton-and-content-3073a33-390.webp",
       "1440": "/buildlog/01-skeleton-and-content-3073a33-1440.webp"
     }
+  },
+  {
+    "phase": 2,
+    "name": "Sky and flythrough",
+    "hash": "0c40da3",
+    "src": {
+      "390": "/buildlog/02-sky-and-flythrough-0c40da3-390.webp",
+      "1440": "/buildlog/02-sky-and-flythrough-0c40da3-1440.webp"
+    }
   }
 ]

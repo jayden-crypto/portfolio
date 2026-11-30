@@ -1,1 +1,11 @@
-[]
+[
+  {
+    "phase": 1,
+    "name": "Skeleton and content",
+    "hash": "3073a33",
+    "src": {
+      "390": "/buildlog/01-skeleton-and-content-3073a33-390.webp",
+      "1440": "/buildlog/01-skeleton-and-content-3073a33-1440.webp"
+    }
+  }
+]

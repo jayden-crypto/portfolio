@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/jayden-crypto/portfolio",
-  "fetchedAt": "2026-11-30T08:17:55.534Z",
+  "fetchedAt": "2026-11-30T09:06:09.710Z",
   "commits": [
     {
       "sha": "3073a33",
@@ -36,6 +36,16 @@
       "sha": "c1849da",
       "date": "2026-11-30T08:10:21Z",
       "message": "Add Claude Code hooks so context survives compaction and cold starts"
+    },
+    {
+      "sha": "3fc15dc",
+      "date": "2026-11-30T08:19:43Z",
+      "message": "Phase 3: hero fluid reveal done; fix style-recalc spikes during the flight"
+    },
+    {
+      "sha": "29187fb",
+      "date": "2026-11-30T08:20:55Z",
+      "message": "buildlog: phase 3 screenshots @ 3fc15dc"
     }
   ]
 }

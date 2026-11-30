@@ -1,22 +1,12 @@
 "use client";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { CatmullRomCurve3, Euler, MathUtils, PerspectiveCamera, Vector3 } from "three";
+import { Euler, MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { useFlight } from "@/lib/store";
 import { WAYPOINTS } from "@/lib/waypoints";
+import { EYE, UNIT, makeFlightPath, pitchAt } from "./pose";
 
-/** World scale: 1 unit = 100 m. */
-export const UNIT = 100;
-const EYE = 0.6; // camera height above the ground at 0 m, in units
-
-/** The flight path: a centripetal Catmull-Rom spline through every waypoint's knot at its altitude. */
-export function makeFlightPath() {
-  return new CatmullRomCurve3(
-    WAYPOINTS.map((w) => new Vector3(w.knot[0], w.altitude / UNIT, w.knot[1])),
-    false,
-    "centripetal",
-  );
-}
+export { UNIT, makeFlightPath };
 
 /**
  * Flies the camera along the spline. Position comes from the eased waypoint index (so it docks with the
@@ -49,8 +39,7 @@ export function FlightCamera() {
     const targetBank = MathUtils.clamp((-dYaw / Math.max(dt, 1e-3)) * 0.35, -0.22, 0.22);
     s.bank = MathUtils.damp(s.bank, targetBank, 3, dt);
 
-    // Look at the horizon on the ground; tip up toward the black as we leave the atmosphere.
-    const pitch = MathUtils.degToRad(MathUtils.lerp(1.5, 22, MathUtils.smoothstep(f.altitude, 18000, 100000)));
+    const pitch = pitchAt(f.altitude);
 
     // Turbulence: a little shake with throttle, more inside the cloud band.
     const t = state.clock.elapsedTime;

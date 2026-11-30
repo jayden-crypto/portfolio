@@ -7,7 +7,7 @@ export function Hero() {
   return (
     <Section id="ground" labelledBy="hero-name" className={s.hero}>
       <div className={s.grid}>
-        <div className={s.copy}>
+        <div className={s.copy} data-text-zone="">
           <h1 id="hero-name" className={s.name} tabIndex={-1}>
             <span>Karanveer</span> <span>Singh</span>
           </h1>
@@ -29,11 +29,15 @@ export function Hero() {
             </li>
           </ul>
         </div>
-        {/* The portrait file is the only input: swap public/assets/me.jpg and run `npm run depth`. */}
-        <figure className={s.portrait} id="hero-portrait">
-          {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized by CSS */}
-          <img src="/assets/me.jpg" alt="Portrait of Karanveer Singh" fetchPriority="high" decoding="async" />
-        </figure>
+        <div className={s.visual}>
+          {/* Where the WebGL drone hovers: open sky above the portrait, never behind text. */}
+          <div id="drone-anchor" className={s.droneAnchor} aria-hidden="true" />
+          {/* The portrait file is the only input: swap public/assets/me.jpg and run `npm run depth`. */}
+          <figure className={s.portrait} id="hero-portrait">
+            {/* eslint-disable-next-line @next/next/no-img-element -- static export, pre-sized by CSS */}
+            <img src="/assets/me.jpg" alt="Portrait of Karanveer Singh" fetchPriority="high" decoding="async" />
+          </figure>
+        </div>
       </div>
       <div className={s.ground} aria-hidden="true" />
     </Section>

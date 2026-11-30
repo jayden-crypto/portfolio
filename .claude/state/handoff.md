@@ -1,11 +1,11 @@
 # Handoff: Altitude portfolio (verify state with `git log --oneline -5` and `git status`)
-- Phases 0–3 shipped (Phase 3: hero fluid reveal, sensor view, OG image, flight restyle fix). Next: Phase 4, the GPGPU particle spine.
-- Flight restyle fix (verify with `npm run build && npm run fps`): style p95 went from ~4.8 to ~0.2 ms (M2) and ~8.5 to ~0.1 ms (4× CPU). Rule now in CLAUDE.md: theme vars on #shell, never :root.
+- Phases 0–4 shipped (Phase 4: procedural drone, tip-inward dissolve, GPGPU particle spine, emblems). Next: Phase 5, Work carousel (cylinder, flip, clip-path open, genie close).
+- Perf after Phase 4 (verify with `npm run build && npm run fps`): desktop flight p95 ~2.1 ms, Android proxy ~3.6 ms; GL ≤ 1.7 ms.
 - Watch: #shell must keep `color: var(--text)` (body sits above it); the e2e test "live theme color" guards this.
-- Next step: Phase 4. Particle plan is PLAN.md §9; drone dissolve threshold must use the same noise as the mesh shader.
+- Next step: Phase 5. The work-section turntable emblem sits low (camera-space y −4.2); keep the GL card cylinder above it. Genie layering risk in PLAN.md §14.
 - Decided: WebGL2 + GLSL, not WebGPU (pmndrs postprocessing is WebGL-only). CSS Modules, no Tailwind.
 - Decided: fps is measured as frame cost (`?probe` + gl.finish, now split GL/style/layout), because headless has no vsync.
-- Decided: GL may only move luminance away from the text color (`sky.away`); the contrast test covers both sky-gradient ends.
+- Decided: GL may only move luminance away from the text color (`sky.away`). Additive particles also fade inside text zones under paper text; emblems sit in open space.
 - Resume is low-key by the user's choice: Contact link and Cmd+K only, never the hero.
 - Declined by the user: publishing a resume that shows their phone number. The committed resume has none; never add one back.
 - Declined (default the user approved): the typeone peeking chart and the DCKM ablation chart stay off the site; they show claims the brief doesn't make.

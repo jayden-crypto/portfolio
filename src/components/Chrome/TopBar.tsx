@@ -25,7 +25,7 @@ export function TopBar() {
   }, []);
 
   return (
-    <div className={s.topbar} ref={bar}>
+    <div className={s.topbar} ref={bar} data-text-zone="fixed">
       <a className={s.skipContent} href="#main">
         Skip to content
       </a>

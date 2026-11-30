@@ -6,7 +6,7 @@ import s from "./Contact.module.css";
 export function Contact() {
   return (
     <Section id="contact" labelledBy="contact-title" className={s.contact}>
-      <div className={`section__inner ${s.inner}`}>
+      <div className={`section__inner ${s.inner}`} data-text-zone="">
         <h2 id="contact-title" tabIndex={-1} className={s.title}>
           Get in touch
         </h2>

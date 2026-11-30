@@ -6,6 +6,8 @@ import { Color, MathUtils } from "three";
 import { useFlight } from "@/lib/store";
 import { activity } from "./activity";
 import { Clouds } from "./clouds/Clouds";
+import { Drone } from "./drone/Drone";
+import { Spine } from "./particles/Spine";
 import { HeroLayer } from "./hero/HeroLayer";
 import { FlightCamera } from "./flight/FlightCamera";
 import { TIERS, type StageTier } from "./quality";
@@ -46,6 +48,8 @@ export default function Stage({ tier }: { tier: StageTier }) {
         <Sky />
         <Stars count={q.stars} />
         <Clouds count={q.clouds} />
+        <Drone />
+        <Spine size={q.particles} />
         <HeroLayer fluid={q.fluid} />
       </Canvas>
     </div>

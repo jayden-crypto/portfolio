@@ -47,7 +47,7 @@ export function Altimeter() {
   }, []);
 
   return (
-    <nav className={s.altimeter} aria-label="Waypoints" data-open={open || undefined}>
+    <nav className={s.altimeter} aria-label="Waypoints" data-open={open || undefined} data-text-zone="fixed">
       <div className={s.tape} ref={tape} aria-hidden="true" />
       <div className={s.cursor} ref={cursor} aria-hidden="true">
         <span ref={readout} className={s.readout}>

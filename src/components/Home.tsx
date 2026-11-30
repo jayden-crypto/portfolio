@@ -21,7 +21,10 @@ export function Home({ initialSlug = null }: { initialSlug?: string | null }) {
         <main id="main">
           <Hero />
           {/* Takeoff: a stretch of open sky between the ground and the first waypoint. */}
-          <div id="takeoff" data-wp="takeoff" className="takeoff" aria-hidden="true" />
+          <div id="takeoff" data-wp="takeoff" className="takeoff" aria-hidden="true">
+            {/* Where the drone burns away on take-off: open sky, no text. */}
+            <div id="drone-away" className="drone-away" />
+          </div>
           <FlightLog />
           <Section id="work" labelledBy="work-title">
             <div className="section__inner">

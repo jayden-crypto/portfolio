@@ -4,7 +4,7 @@ A single-page portfolio where scrolling is a climb from golden hour to space. On
 
 - **Spec:** `PORTFOLIO_BRIEF.md`. Local only and gitignored. It is the source of truth for content and the quality bar.
 - **Plan:** `PLAN.md`. Tokens, wireframes, scene graph, scroll flow, particle plan, TODO list.
-- **Status:** Phase 3 done (hero fluid reveal, sensor view, OG image, flight restyle fix). Next: Phase 4 (GPGPU particle spine). Update this line at the end of each phase.
+- **Status:** Phase 4 done (procedural drone with tip-inward dissolve, GPGPU particle spine, per-waypoint emblems). Next: Phase 5 (Work: cylinder carousel, flip, clip-path open, genie close). Update this line at the end of each phase.
 - `AGENTS.md` is written by `next dev`. It says to read `node_modules/next/dist/docs/` before using Next APIs; do that, because this Next version differs from older ones.
 
 ## Stack
@@ -56,6 +56,9 @@ node scripts/restyle-bench.mjs  # after build: cost of one custom-property write
 - Text outside a `.panel` must not exist in flight mode: panels become opaque plates exactly where `plateOn` says the sky can't carry AA (10–19 km today).
 - The `react-hooks/immutability` and `react-hooks/use-memo` lint rules are off for `src/gl/**` only, because R3F mutates three.js objects inside `useFrame` by design.
 - Seeded randomness only (`src/gl/rng.ts`), so screenshots and the build log are reproducible.
+- **Particle spine** (`src/gl/particles/`): targets are built in `targets.worker.ts` from pure functions in `sample.ts` (unit-tested). Emblems are authored in **camera space** and transformed by the live camera matrix in the sim, so they form in their section's open area at any scroll position. Place new emblems in empty screen regions, never behind text. Docked shapes render dim (all particles in a small area); the stream renders brighter.
+- **Text zones** (`src/gl/textZones.ts`): `.panel` and `[data-text-zone]` (`="fixed"` for fixed chrome) mark where text is. Additive GL fades out inside them under paper text. New text containers outside a `.panel` need `data-text-zone`.
+- **Drone** follows DOM anchors (`#drone-anchor` in the hero, `#drone-away` in the take-off gap), so it only ever flies in open sky. Its dissolve threshold is one function (`dissolveThreshold`) shared by the mesh attribute and the particle samples, so particles release exactly where the surface burns.
 
 ## Content rules
 

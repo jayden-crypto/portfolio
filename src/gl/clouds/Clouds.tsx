@@ -15,7 +15,7 @@ import {
 } from "three";
 import { useFlight } from "@/lib/store";
 import { WAYPOINTS } from "@/lib/waypoints";
-import { makeFlightPath } from "../flight/FlightCamera";
+import { makeFlightPath } from "../flight/pose";
 import { rng } from "../rng";
 import { sky } from "../skyState";
 

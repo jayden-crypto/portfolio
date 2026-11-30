@@ -15,6 +15,13 @@ Status: **approved 2026-11-30**, with the decisions in §0. Phase 1 in progress.
 - **The sky is a gradient, so the contrast system checks both ends.** `themeAt()` now picks ink or paper by worst-case contrast across the visible gradient, and the plate turns on only where needed (10–19 km).
 - **GL content may only move away from the text color.** Clouds are lit under ink text, and the cloud layer fades out at 10–14 km, before the text flips to paper.
 - **fps is measured as frame cost, not rAF intervals.** Headless has no vsync.
+
+### Phase 4 notes
+- **Emblems live in camera space, not world space.** Placing them in the world in front of each waypoint's docked camera put them behind text whenever the visitor stopped between docks. In camera space they form in each section's open area at any scroll position.
+- **The drone follows DOM anchors.** It hovers in the hero (#drone-anchor) and burns in the empty take-off gap (#drone-away). On narrow screens the portrait sits between the two, so it burns where it hovers instead.
+- **Rotor discs aren't sampled as particles.** Flat discs released as coherent sheets that read as rectangles edge-on; the guard rings carry the tips instead.
+- **Brightness depends on spread.** Docked shapes pack every particle into a small area, so they're drawn ~20× dimmer than the stream to stay a fine dotted silhouette.
+- **Zones.** Additive particles can't darken, so under paper text they fade inside text zones (.panel / data-text-zone). Under ink text they can only lighten, which already raises contrast.
 Spec: `PORTFOLIO_BRIEF.md`. Conventions: `CLAUDE.md`.
 
 ---

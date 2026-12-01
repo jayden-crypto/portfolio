@@ -79,5 +79,14 @@
       "390": "/buildlog/09-night-flight-redesign-964e8a3-390.webp",
       "1440": "/buildlog/09-night-flight-redesign-964e8a3-1440.webp"
     }
+  },
+  {
+    "phase": 10,
+    "name": "Audit polish",
+    "hash": "0cf6ca2",
+    "src": {
+      "390": "/buildlog/10-audit-polish-0cf6ca2-390.webp",
+      "1440": "/buildlog/10-audit-polish-0cf6ca2-1440.webp"
+    }
   }
 ]

@@ -48,7 +48,8 @@
 }
 .commits time { color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-.launch { grid-column: 1 / -1; display: flex; justify-content: center; padding-top: var(--s-6); }
+.tail { display: grid; gap: var(--s-4); align-content: start; }
+.launch { display: flex; }
 
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; gap: var(--s-6); }

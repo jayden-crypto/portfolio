@@ -231,8 +231,8 @@ html.flying .section:not(.section--ground):not(.section--contact) { padding-bloc
 }
 html.flying .takeoff { height: 40vh; }
 .takeoff { height: 0; position: relative; }
-.drone-away { position: absolute; top: 18%; right: 26%; width: 150px; height: 70px; pointer-events: none; }
-@media (max-width: 760px) { .drone-away { right: 30%; width: 120px; } }
+.drone-away { position: absolute; top: 18%; left: 49%; width: 150px; height: 70px; pointer-events: none; } /* between the hero copy and the portrait's column */
+@media (max-width: 760px) { .drone-away { left: auto; right: 30%; width: 120px; } }
 
 /* Static modes (recruiter, reduced motion, no JS): each section carries its own altitude.
    The bottom fifth fades to the next waypoint's sky, where no text sits. */

@@ -82,6 +82,7 @@ export function Timeline({ shots, commits, repo }: { shots: Shot[]; commits: Com
           </div>
         ) : null}
 
+        <div className={s.tail}>
         {commits.length ? (
           <ol className={`panel ${s.commits}`} aria-label={`Commits up to phase ${shot?.phase ?? ""}`} reversed>
             {shown.map((c) => (
@@ -95,10 +96,12 @@ export function Timeline({ shots, commits, repo }: { shots: Shot[]; commits: Com
           </ol>
         ) : null}
 
+        {/* Inline under the phase list: scrolling reaches Contact anyway, so this is a shortcut, not a gate. */}
         <div className={s.launch}>
-          <button type="button" className="btn" onClick={() => launch()}>
+          <button type="button" className="btn btn--ghost" onClick={() => launch()}>
             {jump ? "Launch to contact" : "Go to contact"}
           </button>
+        </div>
         </div>
     </>
   );

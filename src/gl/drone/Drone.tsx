@@ -125,7 +125,10 @@ export function Drone() {
     // driven by its own screen position (55% → 12% of the viewport), so the burn is always in view.
     const narrow = size.width < 761;
     const sv = f.scrollY / size.height; // scroll in screens
-    const go = away.el && !narrow ? MathUtils.smootherstep(sv, 0.04, 0.6) : 0;
+    // Two moves, so it never crosses the portrait (which scrolls up under it): first sideways, clear of the
+    // photo's column while the photo is still below it; then down into the take-off sky, burning as it goes.
+    const goX = away.el && !narrow ? MathUtils.smootherstep(sv, 0.0, 0.12) : 0;
+    const go = away.el && !narrow ? MathUtils.smootherstep(sv, 0.14, 0.6) : 0;
     const homeY = (home.top + home.h / 2 - f.scrollY) / size.height;
     const d = (narrow ? 1 - MathUtils.smoothstep(homeY, 0.12, 0.55) : MathUtils.smoothstep(sv, 0.4, 0.85)) * 1.08;
     drone.dissolve.value = d;
@@ -136,9 +139,9 @@ export function Drone() {
     // layouts it rides with the page. Size from the anchors' widths (smaller = farther).
     const lerp = MathUtils.lerp;
     const startY = home.top + home.h / 2 - (narrow ? f.scrollY : 0);
-    const cx = lerp(home.left + home.w / 2, away.left + away.w / 2, go);
+    const cx = lerp(home.left + home.w / 2, away.left + away.w / 2, goX);
     const cy = lerp(startY, size.height * 0.4, go);
-    const w = lerp(home.w, away.w, go);
+    const w = lerp(home.w, away.w, goX);
     // FlightCamera moved the camera this frame, but its matrixWorld is only refreshed at render: refresh it now,
     // or unproject mixes last frame's transform with this frame's position and the drone slides off while scrolling.
     camera.updateMatrixWorld();

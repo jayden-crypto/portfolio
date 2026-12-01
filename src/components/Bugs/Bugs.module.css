@@ -1,0 +1,55 @@
+/* Bug ledger: a dense, calm list. No row animation; hover only draws the link's underline. */
+.layout { display: grid; grid-template-columns: minmax(260px, 34%) 1fr; gap: var(--s-7); align-items: start; }
+.head { display: grid; gap: var(--s-4); }
+.intro { font-size: var(--t-lead); line-height: 1.45; color: var(--text-2); max-width: 36ch; }
+.tally { color: var(--accent); letter-spacing: 0.08em; font-size: 1rem; white-space: pre-wrap; }
+
+.ledger { display: grid; gap: var(--s-4); }
+.filters { display: flex; flex-wrap: wrap; gap: var(--s-2); border: 0; margin: 0; padding: 0; }
+.legend { width: 100%; margin-bottom: var(--s-2); color: var(--text-2); font-size: var(--t-small); }
+.filter { position: relative; }
+.filter input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.filter span {
+  display: inline-block;
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: var(--t-small);
+  color: var(--text-2);
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
+}
+.filter input:checked + span { background: var(--text); color: var(--ink); border-color: var(--text); }
+.filter input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .filter input:not(:checked):hover + span { color: var(--text); border-color: var(--text); }
+}
+
+.rows { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.row {
+  display: grid;
+  grid-template-columns: 7rem 1fr auto;
+  grid-template-areas: "lib text link" "lib status link";
+  column-gap: var(--s-4);
+  row-gap: 2px;
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.lib { grid-area: lib; color: var(--accent); padding-top: 0.2em; }
+.text { grid-area: text; font-size: 0.9375rem; line-height: 1.45; }
+.note { color: var(--text-2); }
+.status { grid-area: status; color: var(--text-2); }
+.link { grid-area: link; align-self: center; font-size: var(--t-small); white-space: nowrap; }
+.known { color: var(--text-2); font-size: var(--t-small); }
+
+.ledger:has(input[value="polars"]:checked) .row:not([data-lib="polars"]) { display: none; }
+.ledger:has(input[value="duckdb"]:checked) .row:not([data-lib="duckdb"]) { display: none; }
+.ledger:has(input[value="pandas"]:checked) .row:not([data-lib="pandas"]) { display: none; }
+.ledger:has(input[value="narwhals"]:checked) .row:not([data-lib="narwhals"]) { display: none; }
+.ledger:has(input[value="llamacpp"]:checked) .row:not([data-lib="llamacpp"]) { display: none; }
+.ledger:has(input[value="transformersjs"]:checked) .row:not([data-lib="transformersjs"]) { display: none; }
+
+@media (max-width: 860px) {
+  .layout { grid-template-columns: 1fr; gap: var(--s-5); }
+  .row { grid-template-columns: 1fr auto; grid-template-areas: "lib lib" "text text" "status link"; }
+  .link { align-self: baseline; }
+}

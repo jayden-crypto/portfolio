@@ -1,6 +1,7 @@
 import { Altimeter } from "@/components/Chrome/Altimeter";
 import { CommandPalette } from "@/components/Chrome/CommandPalette";
 import { TopBar } from "@/components/Chrome/TopBar";
+import { Bugs } from "@/components/Bugs/Bugs";
 import { BuildLog } from "@/components/BuildLog/BuildLog";
 import { Contact } from "@/components/Contact/Contact";
 import { FlightController } from "@/components/FlightController";
@@ -25,6 +26,7 @@ export function Home({ initialSlug = null }: { initialSlug?: string | null }) {
             {/* Where the drone burns away on take-off: open sky, no text. */}
             <div id="drone-away" className="drone-away" />
           </div>
+          <Bugs />
           <FlightLog />
           <Section id="work" labelledBy="work-title">
             <div className="section__inner">

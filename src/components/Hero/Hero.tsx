@@ -80,6 +80,11 @@ export function Hero() {
                 <CopyEmail />
               </li>
             </ul>
+            {/* What recruiters scan for, answered up front. */}
+            <ul className={s.facts} aria-label="Availability">
+              <li>Graduating May 2027</li>
+              <li>Replies within 24 hours</li>
+            </ul>
           </div>
 
           <div className={s.visual}>

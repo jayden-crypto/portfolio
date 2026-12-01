@@ -110,6 +110,9 @@
 }
 
 .links { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.facts { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin-top: var(--s-4); color: var(--text-2); font-size: var(--t-small); }
+.facts li { display: inline-flex; align-items: center; gap: var(--s-2); }
+.facts li::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--text-2); }
 
 /* Right-aligned so the drone hovers in the gap past the end of KARANVEER, not over it. */
 .droneAnchor {

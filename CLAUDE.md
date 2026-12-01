@@ -4,7 +4,7 @@ A single-page portfolio where scrolling is a climb from golden hour to space. On
 
 - **Spec:** `PORTFOLIO_BRIEF.md`. Local only and gitignored. It is the source of truth for content and the quality bar.
 - **Plan:** `PLAN.md`. Tokens, wireframes, scene graph, scroll flow, particle plan, TODO list.
-- **Status:** Phase 10 done: three audit rounds (calmer motion, particle index, HANGAR floor, fuzz-in). Next: the bug ledger (needs issue links from the user) and the TODOs in PLAN.md §15. Update this line at the end of each phase.
+- **Status:** Phase 10 done: three audit rounds (calmer motion, particle index, HANGAR floor, fuzz-in). The bug ledger is in (drafts, not yet filed). Next: the TODOs in PLAN.md §15. Update this line at the end of each phase.
 - `AGENTS.md` is written by `next dev`. It says to read `node_modules/next/dist/docs/` before using Next APIs; do that, because this Next version differs from older ones.
 
 ## Stack
@@ -53,6 +53,7 @@ node scripts/serve.mjs 4192 --prod     # serve out/ like Vercel (gzip, immutable
 - **Portrait:** the DOM `<img>` uses the generated `me-{480,800,1200}.{avif,webp}` (`scripts/portrait.mjs`, run by `npm run depth` and prebuild); the WebGL layer loads `img.currentSrc`, so there's one download.
 - **The DOM is the truth.** Every section is semantic HTML with real content, and the site is fully usable with WebGL off, in recruiter mode and under reduced motion. GL is the presentation layer.
 - **Work is a particle index** (`src/components/Work/Work.tsx`): a DOM list of real links; pointing at or focusing a row sets `workIndex`. Rows never change height; the active project's line shows in the right column. On wide screens with the stage up, the spine's Work target becomes that project's image, laid onto the `#work-shape` box and shifted onto its live position each frame (`src/gl/particles/workTargets.ts`: all eight prebuilt one at a time once past Flight log; image-less projects form their name), and `workGL` turns on. About 0.9 s after the particles settle, the real image fades in over them so it's legible. Without it (low tier, recruiter, reduced motion), the right column shows the plate. Up/Down/Home/End move between rows. Nothing pins or takes over scrolling.
+- **Bug ledger** (`src/components/Bugs/`, data in `src/content/bugs.ts`): every row is a draft write-up in the public framebreaker/sametokens repos, labelled "Drafted, not yet filed". Never call a row reported, confirmed or fixed until an upstream issue exists and a maintainer has responded; then add the issue link and status. The library filter is radios + `:has()`, no JS. It isn't a waypoint: `Section` takes `theme` for its static colours.
 - **Shaders** live in `*.glsl.ts` files as `/* glsl */` template strings.
 - **Pure math** (`pid.ts`, `quad.ts`, `color.ts`, `altitude.ts`, `waypoints.ts`) has no three or React imports and is unit-tested.
 - **The hangar controller is tested in physics, not just in isolation.** `tests/pid.test.ts` flies `QuadController` in `@dimforge/rapier3d-compat` (the same build the site loads), applying forces exactly as `src/gl/hangar/HangarScene.tsx` does: hover, knock recovery, upside-down and on-its-side recovery (turtle mode), and visible oscillation when detuned. Change the controller or its force application only with those tests passing.

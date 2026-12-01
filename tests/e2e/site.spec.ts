@@ -209,3 +209,21 @@ test.describe("prefers-reduced-motion", () => {
     expect(r.violations.map((v) => v.id)).toEqual([]);
   });
 });
+
+test("Bug ledger: honest labels, real links, and a no-JS library filter", async ({ page }) => {
+  await open(page, "/");
+  const ledger = page.locator("#bugs");
+  const rows = ledger.locator("ol > li");
+  await expect(rows).toHaveCount(16);
+  // Drafts, never claimed as filed.
+  await expect(ledger.getByText("Drafted, not yet filed")).toHaveCount(16);
+  await expect(ledger).not.toContainText(/\b(fixed|confirmed|reported)\b/i);
+  // Every write-up link goes to one of the two public repos.
+  const hrefs = await rows.locator("a").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
+  expect(hrefs.every((h) => /^https:\/\/github\.com\/jayden-crypto\/(framebreaker|sametokens)\/blob\/main\/reports\//.test(h))).toBe(true);
+  // Filter: Polars shows its two rows only.
+  await ledger.getByRole("radio", { name: "Polars 2" }).check();
+  await expect(rows.filter({ visible: true })).toHaveCount(2);
+  await ledger.getByRole("radio", { name: "All 16" }).check();
+  await expect(rows.filter({ visible: true })).toHaveCount(16);
+});

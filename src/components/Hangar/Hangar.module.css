@@ -83,3 +83,6 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+.recover { color: var(--text-2); font-size: var(--t-small); min-height: 2.9em; }
+.pidActions { display: flex; flex-wrap: wrap; gap: var(--s-3); }

@@ -16,6 +16,16 @@ const LABELS: Record<keyof Gains, { name: string; hint: string; step: number }> 
 export function PidPanel() {
   const [gains, setGains] = useState<Gains>({ ...DEFAULT_ATTITUDE });
   const canvas = useRef<HTMLCanvasElement>(null);
+  // Recovery time after a knock: the last one, and this visitor's best (with the gains that did it).
+  const [last, setLast] = useState<number | null>(null);
+  const [best, setBest] = useState<{ ms: number; g: Gains } | null>(null);
+  useEffect(() => {
+    hangar.onRecover = (ms) => {
+      setLast(ms);
+      setBest((b) => (!b || ms < b.ms ? { ms, g: { ...hangar.gains } } : b));
+    };
+    return () => void (hangar.onRecover = null);
+  }, []);
 
   useEffect(() => {
     hangar.gains = { ...gains };
@@ -40,8 +50,8 @@ export function PidPanel() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
       const ink = getComputedStyle(c).color;
-      // Scale: 0 to 30° of error.
-      const max = (30 * Math.PI) / 180;
+      // Scale: 0 to 10° of error (gusts show; knocks clip at the top).
+      const max = (10 * Math.PI) / 180;
       ctx.globalAlpha = 0.35;
       ctx.fillStyle = ink;
       ctx.fillRect(0, h - 1, w, 1);
@@ -91,11 +101,22 @@ export function PidPanel() {
       ))}
       <figure className={s.spark}>
         <canvas ref={canvas} className={s.sparkCanvas} aria-hidden="true" />
-        <figcaption>Attitude error, last 5 seconds (0 to 30°)</figcaption>
+        <figcaption>Attitude error, last 5 seconds (0 to 10°)</figcaption>
       </figure>
-      <button type="button" className="btn btn--ghost" onClick={() => setGains({ ...DEFAULT_ATTITUDE })}>
-        Reset gains
-      </button>
+      <p className={s.recover} aria-live="polite">
+        {last === null
+          ? "Knock the drone and see how fast these gains bring it back within 2°."
+          : `Back within 2° in ${(last / 1000).toFixed(1)} s.`}
+        {best ? ` Your best: ${(best.ms / 1000).toFixed(1)} s (Kp ${best.g.kp.toFixed(2)}, Ki ${best.g.ki.toFixed(2)}, Kd ${best.g.kd.toFixed(2)}).` : ""}
+      </p>
+      <div className={s.pidActions}>
+        <button type="button" className="btn" onClick={() => hangar.knock?.()}>
+          Knock the drone
+        </button>
+        <button type="button" className="btn btn--ghost" onClick={() => setGains({ ...DEFAULT_ATTITUDE })}>
+          Reset gains
+        </button>
+      </div>
       <p className={s.honest}>
         Simplified attitude controller: altitude and roll/pitch PID with an X-quad mixer, position hold, and
         turtle mode (motors reverse to flip it upright). A demo, not flight code.

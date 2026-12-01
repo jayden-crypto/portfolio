@@ -214,46 +214,45 @@ export default function HangarScene() {
       s.base = base;
       const wordHalf = ((adv.reduce((a, b) => a + b, 0) / 100) * F) / 2; // the stacks stay on the word
 
-      // The drone, at its hover point, with the hangar airframe collider (tested in pid.test.ts).
-      const target: V3 = [0, base + (H - base) * 0.5, -0.45];
-      s.ctrl.target = target;
-      const drone = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(...target).setCanSleep(false));
-      world.createCollider(RAPIER.ColliderDesc.cuboid(0.42, 0.05, 0.42).setMass(QUAD.mass).setFriction(0.5).setRestitution(0.3), drone);
-      s.drone = drone;
 
-      // Tokens: sized like the DOM tokens at this scale, built as tidy brick stacks either side of the drone's
-      // column (never under it), resting and asleep, so the first click or flick is what knocks them down.
-      // Bold slabs: bigger on wide stages, smaller on narrow ones so the stacks stay low beside the drone.
-      const k = s.geo.w < 600 ? 0.75 : 1.45;
+      // Tokens: one brick wall along the front of the word, every label facing the camera, resting and asleep,
+      // so the first click, flick or knock is what brings it down. The drone hovers above the wall.
+      const k = s.geo.w < 600 ? 0.75 : 1.1;
       const fontPx = 18 * k;
       const measureCtx = document.createElement("canvas").getContext("2d")!;
       measureCtx.font = `780 ${fontPx}px ${family}`;
       (measureCtx as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = "condensed";
-      const keep = Math.min(0.62, W * 0.2); // half-width of the drone's clear column
-      // Four stacks: left and right of the column, each a front and a back wall.
-      const SLOTS_Z = [-BOX_D * 0.32, -BOX_D * 0.68];
-      const piles = [0, 1, 2, 3].map(() => ({ cursor: 0, row: 0 }));
-      s.tokens = STACK.map((label, i) => {
+      const WALL_Z = -BOX_D * 0.3;
+      const rowW = Math.min(W - 0.08, wordHalf * 2 - 0.04);
+      const sizes = STACK.map((label) => {
         const hPx = 40 * k, wPx = Math.ceil(measureCtx.measureText(label.toUpperCase()).width) + 34 * k;
-        const w = wPx / ppm, h = hPx / ppm, d = h * 0.7;
-        const right = i % 2 === 1, slot = (i >> 1) % 2;
-        const pile = piles[(right ? 2 : 0) + slot];
-        const edge = Math.min(W / 2 - 0.04, wordHalf - 0.02);
-        const span = edge - keep; // room in this lane, on top of the letters
-        const stagger = pile.row % 2 ? Math.min(0.12, span * 0.1) : 0; // bricks, not columns
-        if (pile.cursor > 0 && stagger + pile.cursor + w > span) { pile.cursor = 0; pile.row++; }
-        const off = (pile.row % 2 ? Math.min(0.12, span * 0.1) : 0) + pile.cursor;
-        pile.cursor += w + 0.01;
-        // Distance from the column edge to the token's centre, kept inside the side wall.
-        const reach = Math.max(w / 2, Math.min(off + w / 2, edge - w / 2 - keep));
-        const px = right ? keep + reach : -keep - reach;
+        return { wPx, hPx, w: wPx / ppm, h: hPx / ppm };
+      });
+      // Pass 1: fill rows left to right; pass 2: centre each row (bricks, so alternate rows look staggered).
+      const rows: number[][] = [[]];
+      let used = 0;
+      sizes.forEach((z, i) => {
+        if (rows[rows.length - 1].length && used + z.w > rowW) { rows.push([]); used = 0; }
+        rows[rows.length - 1].push(i);
+        used += z.w + 0.012;
+      });
+      const place: { x: number; row: number }[] = [];
+      rows.forEach((row, r) => {
+        const total = row.reduce((a, i) => a + sizes[i].w, 0) + 0.012 * (row.length - 1);
+        let x = -total / 2;
+        row.forEach((i) => { place[i] = { x: x + sizes[i].w / 2, row: r }; x += sizes[i].w + 0.012; });
+      });
+      const brickH = sizes[0].h;
+      const wallTop = base + rows.length * (brickH + 0.002);
+      s.tokens = STACK.map((label, i) => {
+        const { wPx, hPx, w, h } = sizes[i], d = h * 0.7;
         const body = world.createRigidBody(
           RAPIER.RigidBodyDesc.dynamic()
-            .setTranslation(px, base + h / 2 + pile.row * (h + 0.002) + 0.001, SLOTS_Z[slot])
+            .setTranslation(place[i].x, base + h / 2 + place[i].row * (h + 0.002) + 0.001, WALL_Z)
             .setSleeping(true),
         );
         world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setDensity(45).setFriction(0.6).setRestitution(0.3), body);
-        const ember = i % 5 === 1; // one slab in five in the accent, one in each stack
+        const ember = i % 5 === 1; // one brick in five in the accent
         const tex = tokenTexture(label, wPx, hPx, family, fontPx, ember ? PALETTE.accent : PAPER);
         const face = new MeshStandardMaterial({ map: tex, roughness: 0.75 });
         const side = new MeshStandardMaterial({ color: new Color(ember ? "#C2430F" : "#D8D0C2"), roughness: 0.8 });
@@ -262,6 +261,21 @@ export default function HangarScene() {
         return { body, mesh, mass: body.mass() };
       });
 
+      // The drone, hovering above the wall, with the hangar airframe collider (tested in pid.test.ts).
+      const target: V3 = [0, Math.min(H - 0.35, wallTop + Math.max(0.45, (H - wallTop) * 0.5)), -0.6];
+      s.ctrl.target = target;
+      const drone = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(...target).setCanSleep(false));
+      world.createCollider(RAPIER.ColliderDesc.cuboid(0.42, 0.05, 0.42).setMass(QUAD.mass).setFriction(0.5).setRestitution(0.3), drone);
+      s.drone = drone;
+
+      // Keyboard (and any) knock: a hit under one rotor, up and sideways, like a click on the drone.
+      hangar.knock = () => {
+        const d = s.drone;
+        if (!d) return;
+        const p = d.translation(), m = QUAD.mass, side = Math.random() < 0.5 ? -1 : 1;
+        d.applyImpulseAtPoint({ x: -side * 0.9 * m, y: 1.4 * m, z: 0.2 * m }, { x: p.x + side * 0.3, y: p.y, z: p.z }, true);
+        hangar.markKnock();
+      };
       s.world = world;
       setScene({ box: s.box, tokens: s.tokens, letters: s.letters });
       useFlight.setState({ hangarGL: true });
@@ -309,6 +323,7 @@ export default function HangarScene() {
       const dv = h.isDrone ? 1.7 : 2.6; // m/s
       const j = { x: h.dir.x * dv * h.mass, y: (h.dir.y + 0.45) * dv * h.mass, z: h.dir.z * dv * h.mass };
       h.body.applyImpulseAtPoint(j, { x: h.point.x, y: h.point.y, z: h.point.z }, true);
+      if (h.isDrone) hangar.markKnock();
     };
     const onMove = (e: PointerEvent) => {
       const d = s.drag;
@@ -342,6 +357,7 @@ export default function HangarScene() {
       stage.style.cursor = "";
       useFlight.setState({ hangarGL: false });
       hangar.running = false;
+      hangar.knock = null;
       activity.hangar = false;
       s.tokens.forEach((t) => {
         t.mesh.geometry.dispose();
@@ -387,6 +403,12 @@ export default function HangarScene() {
       drone.addForceAtPoint({ x: f[0], y: f[1], z: f[2] }, { x: pos[0] + arm[0], y: pos[1] + arm[1], z: pos[2] + arm[2] }, true);
     });
     drone.addTorque({ x: cmd.yawTorque[0], y: cmd.yawTorque[1], z: cmd.yawTorque[2] }, true);
+    // A light gust every 3.5 s, alternating in direction, so the controller (and the error trace) is visibly
+    // working before anyone touches it. Small enough that it never tips past ~4°.
+    if (s.stepN % 420 === 210) {
+      const g = s.stepN / 420, sx = Math.sin(g * 2.3), sz = Math.cos(g * 1.7);
+      drone.applyTorqueImpulse({ x: sx * 0.022 * QUAD.mass, y: 0, z: sz * 0.022 * QUAD.mass }, true);
+    }
     world.step();
     s.thrusts = cmd.thrusts;
     if (++s.stepN % 2 === 0) hangar.push(Math.hypot(cmd.error.pitch, cmd.error.roll)); // 60 Hz for the sparkline

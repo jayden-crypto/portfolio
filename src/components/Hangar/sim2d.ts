@@ -112,18 +112,23 @@ export function startSim(canvas: HTMLCanvasElement, opts: { reducedMotion: boole
   gsap.ticker.add(tick);
 
   // Click or tap: knock it, harder on the side you hit.
-  const onClick = (e: PointerEvent) => {
-    const r = canvas.getBoundingClientRect();
-    const side = e.clientX - r.left < r.width / 2 ? -1 : 1;
+  const knock = (side: number) => {
     st.w += side * (opts.reducedMotion ? 5 : 9);
     st.vx += -side * 1.2;
     st.vy += 1;
+    hangar.markKnock();
   };
+  const onClick = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect();
+    knock(e.clientX - r.left < r.width / 2 ? -1 : 1);
+  };
+  hangar.knock = () => knock(Math.random() < 0.5 ? -1 : 1);
   canvas.addEventListener("pointerdown", onClick);
 
   return () => {
     gsap.ticker.remove(tick);
     canvas.removeEventListener("pointerdown", onClick);
     hangar.running = false;
+    hangar.knock = null;
   };
 }

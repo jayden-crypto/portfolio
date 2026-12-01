@@ -33,8 +33,8 @@ export const velocityShader = /* glsl */ `
   uniform float uMorph;
   uniform float uFreedom;
   uniform mat4 uCamera; // camera → world: emblems are authored in camera space
-  uniform float uShiftA; // per-emblem x shift toward centre on narrow screens
-  uniform float uShiftB;
+  uniform vec2 uShiftA; // per-emblem shift: toward centre on narrow screens; onto the DOM box at Work
+  uniform vec2 uShiftB;
   ${CURL}
   void main() {
     vec2 uv = gl_FragCoord.xy / resolution.xy;
@@ -57,8 +57,8 @@ export const velocityShader = /* glsl */ `
       v.xyz += acc * uDt;
       v.xyz *= exp(-uDt * 0.7);
     } else {
-      vec3 a = texture2D(uTargetA, uv).xyz + vec3(uShiftA, 0.0, 0.0);
-      vec3 b = texture2D(uTargetB, uv).xyz + vec3(uShiftB, 0.0, 0.0);
+      vec3 a = texture2D(uTargetA, uv).xyz + vec3(uShiftA, 0.0);
+      vec3 b = texture2D(uTargetB, uv).xyz + vec3(uShiftB, 0.0);
       vec3 target = (uCamera * vec4(mix(a, b, uMorph), 1.0)).xyz;
       // Per-particle stiffness: shapes assemble organically instead of snapping.
       float k = mix(4.0, 11.0, seed);

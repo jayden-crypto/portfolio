@@ -13,6 +13,8 @@ import {
   type Points,
   RGBAFormat,
   ShaderMaterial,
+  type PerspectiveCamera,
+  Vector2,
   Vector3,
   Vector4,
 } from "three";
@@ -29,7 +31,7 @@ import { spineShared } from "../hyperspace/shared";
 import { MAX_ZONES, trackTextZones, writeZones } from "../textZones";
 import { positionShader, renderFragment, renderVertex, velocityShader } from "./spine.glsl";
 import type { TargetsRequest, TargetsResponse } from "./targets.worker";
-import { buildProjectShape, type ProjectShape } from "./workTargets";
+import { SHAPE_Z, buildProjectShape, type ProjectShape } from "./workTargets";
 
 /**
  * The particle spine: one GPGPU system for the whole page (512² high tier, 256² mid). It begins as the
@@ -173,7 +175,7 @@ export function Spine({ size }: { size: number }) {
         uDrone: { value: droneTex }, uDroneCenter: { value: new Vector3() }, uDroneScale: { value: 0.1 },
         uTargetA: { value: targets[1] }, uTargetB: { value: targets[2] }, uMorph: { value: 0 }, uFreedom: { value: 1 },
         uCamera: { value: new Matrix4() },
-        uShiftA: { value: 0 }, uShiftB: { value: 0 },
+        uShiftA: { value: new Vector2() }, uShiftB: { value: new Vector2() },
       });
       Object.assign(pos.material.uniforms, {
         uDt: { value: 0 }, uDronePhase: { value: 1 }, uDissolve: drone.dissolve, uDrone: { value: droneTex },
@@ -257,7 +259,36 @@ export function Spine({ size }: { size: number }) {
   // The particle index (Work): one shape per project, built on first use and cached for this aspect ratio.
   // Wide screens only; on narrow ones the list has no open space beside it and the DOM shows the image.
   const baseColors = useRef<DataTexture | null>(null);
-  const shapes = useRef({ map: new Map<number, ProjectShape | null>(), building: new Set<number>(), last: null as ProjectShape | null, alive: true });
+  const shapes = useRef({
+    map: new Map<number, ProjectShape | null>(),
+    building: new Set<number>(),
+    last: null as ProjectShape | null,
+    alive: true,
+    builtFor: 0, // box width (px) the cached shapes were built for
+    box: { top: 0, left: 0, w: 0, h: 0 }, // #work-shape in document space
+  });
+  // Track the #work-shape box (cached; no layout reads in the frame loop). A new width rebuilds the shapes.
+  useEffect(() => {
+    const sh = shapes.current;
+    const el = document.getElementById("work-shape");
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      sh.box = { top: r.top + window.scrollY, left: r.left + window.scrollX, w: r.width, h: r.height };
+      if (Math.abs(r.width - sh.builtFor) > 2) {
+        sh.map.forEach((v) => { v?.pos.dispose(); v?.col.dispose(); });
+        sh.map.clear();
+        sh.last = null;
+        sh.builtFor = r.width;
+      }
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    ro.observe(document.body);
+    void document.fonts.ready.then(measure);
+    measure();
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => {
     const sh = shapes.current;
     sh.alive = true;
@@ -269,7 +300,7 @@ export function Spine({ size }: { size: number }) {
       sh.last = null;
       useFlight.setState({ workGL: false });
     };
-  }, [size, view.width, view.height]);
+  }, [size]);
 
   useFrame((state, delta) => {
     if (!sim) return;
@@ -299,21 +330,29 @@ export function Spine({ size }: { size: number }) {
     v.uTime.value = state.clock.elapsedTime;
     v.uDt.value = p.uDt.value = dt;
     v.uDronePhase.value = p.uDronePhase.value = dronePhase;
-    // Work's target is the active project's shape (once built); every other waypoint keeps its emblem.
-    const wide = view.width > 860;
+    // Work's target is the active project's shape, laid onto the #work-shape box: built for the box's width
+    // (all eight, one at a time, from the moment the flight passes Flight log), shifted onto its live position.
     const sh = shapes.current;
+    const box = sh.box;
+    const wide = box.w > 0;
+    const halfH = -SHAPE_Z * Math.tan(MathUtils.degToRad((state.camera as PerspectiveCamera).fov / 2));
+    const halfW = halfH * (view.width / view.height);
+    const build = (idx: number) => {
+      sh.building.add(idx);
+      void buildProjectShape(PROJECTS[idx], idx, size, (box.w / view.width) * 2 * halfW).then((built) => {
+        if (!sh.alive) return void (built?.pos.dispose(), built?.col.dispose());
+        sh.map.set(idx, built);
+        sh.building.delete(idx);
+        if (built && !useFlight.getState().workGL) useFlight.setState({ workGL: true });
+      });
+    };
     let shape: ProjectShape | null = null;
-    if (wide && Math.abs(f.flightIndex - 3) < 1.6) {
-      const idx = f.workIndex;
-      const got = sh.map.get(idx);
-      if (got === undefined && !sh.building.has(idx)) {
-        sh.building.add(idx);
-        void buildProjectShape(PROJECTS[idx], idx, size, view.width / view.height).then((built) => {
-          if (!sh.alive) return void (built?.pos.dispose(), built?.col.dispose());
-          sh.map.set(idx, built);
-          sh.building.delete(idx);
-          if (built && !useFlight.getState().workGL) useFlight.setState({ workGL: true });
-        });
+    if (wide && f.flightIndex > 1.5 && f.flightIndex < 4.6) {
+      const got = sh.map.get(f.workIndex);
+      if (got === undefined && !sh.building.has(f.workIndex)) build(f.workIndex);
+      else if (!sh.building.size) {
+        const next = PROJECTS.findIndex((_, k) => !sh.map.has(k));
+        if (next >= 0) build(next);
       }
       if (got) sh.last = got;
       shape = got ?? sh.last;
@@ -321,7 +360,12 @@ export function Spine({ size }: { size: number }) {
     if (!wide && f.workGL) useFlight.setState({ workGL: false });
     v.uTargetA.value = i === 3 && shape ? shape.pos : sim.targets[i];
     v.uTargetB.value = i + 1 === 3 && shape ? shape.pos : sim.targets[i + 1];
+    // The box's centre this frame, in camera space at the shape's depth.
+    const bx = box.left + box.w / 2, by = box.top - f.scrollY + box.h / 2;
+    const onto = (x: Vector2) => x.set(((bx / view.width) * 2 - 1) * halfW, (1 - (by / view.height) * 2) * halfH);
     v.uMorph.value = morph;
+    // Docked on a project's shape: no wander, so the bars keep crisp edges.
+    if (shape && i === 3 && frac < 0.2) freedom = Math.min(freedom, 0.05 * (frac / 0.2));
     v.uFreedom.value = freedom;
     spineShared.i = i;
     spineShared.morph = morph;
@@ -330,8 +374,10 @@ export function Spine({ size }: { size: number }) {
     v.uCamera.value.copy(state.camera.matrixWorld);
     // Emblems authored off-centre (camera-space x) slide toward the centre as the screen narrows.
     const fit = MathUtils.clamp((view.width / view.height) / 1.6, 0.3, 1);
-    v.uShiftA.value = -(EMBLEM_X[i] ?? 0) * (1 - fit);
-    v.uShiftB.value = -(EMBLEM_X[i + 1] ?? 0) * (1 - fit);
+    if (i === 3 && shape) onto(v.uShiftA.value);
+    else v.uShiftA.value.set(-(EMBLEM_X[i] ?? 0) * (1 - fit), 0);
+    if (i + 1 === 3 && shape) onto(v.uShiftB.value);
+    else v.uShiftB.value.set(-(EMBLEM_X[i + 1] ?? 0) * (1 - fit), 0);
 
     sim.gpu.compute();
 
@@ -350,8 +396,10 @@ export function Spine({ size }: { size: number }) {
     // At Work the cloud *is* the project's image: its own colours, and bright enough to read.
     m.uColors.value = shape && atWork > 0.3 ? shape.col : (baseColors.current ?? placeholderColors);
     if (shape) m.uIntensity.value *= 1 + 2.4 * atWork;
+    // Contact sits on its own (the footer would cut a shape in half); the jump's streaks are separate.
+    if (!f.hyper) m.uIntensity.value *= 1 - MathUtils.smoothstep(f.flightIndex, 5.4, 5.85);
     // Near the drone the particles are only ~3 units from the lens: draw them bigger there.
-    m.uSize.value = (size >= 512 ? 0.16 : 0.24) * (dronePhase ? 2.6 : 1);
+    m.uSize.value = (size >= 512 ? 0.16 : 0.24) * (dronePhase ? 2.6 : 1) * (shape ? 1 + atWork : 1);
     const dpr = state.gl.getPixelRatio();
     m.uPixelRatio.value = dpr;
     // Zones only matter under paper text; skip the work otherwise.

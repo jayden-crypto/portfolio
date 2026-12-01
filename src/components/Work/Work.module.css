@@ -14,7 +14,7 @@
   position: relative;
   display: grid;
   grid-template-columns: 2.6rem 1fr auto;
-  grid-template-areas: "num name kind" ". line line";
+  grid-template-areas: "num name kind";
   column-gap: var(--s-3);
   row-gap: 2px;
   padding: var(--s-3) 0;
@@ -32,13 +32,15 @@
   transition: color 150ms ease;
 }
 .kind { grid-area: kind; align-self: center; color: var(--accent); }
+/* The row's line stays in the document (screen readers, no CSS) but never changes the row's height:
+   the active project's line is shown beside the list instead. */
 .line {
-  grid-area: line;
-  color: var(--text-2);
-  font-size: 0.9375rem;
-  line-height: 1.45;
-  max-width: 52ch;
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 /* The whole row is the link (stretched), so a pointer anywhere on it activates and opens. */
 .link { text-decoration: none; color: inherit; }
@@ -47,12 +49,16 @@
 .row:has(.link:focus-visible) article { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 4px; }
 
 .row[data-active] .name, .row[data-active] .num { color: var(--text); }
-.row[data-active] .line { display: block; }
 
-/* Without WebGL: the active project's plate, crossfading in on change. */
-.view { position: sticky; top: 18vh; min-height: 1px; }
-.preview { transition: opacity 180ms var(--ease-out); @starting-style { opacity: 0; } }
-.preview .plate { margin: 0; }
+/* The active project: a 4:3 box the particles form in (and the real image resolves into), and its line. */
+.view { display: grid; gap: var(--s-4); padding-top: var(--s-4); }
+.shape { position: relative; aspect-ratio: 4 / 3; }
+.preview { position: absolute; inset: 0; transition: opacity 320ms var(--ease-out); @starting-style { opacity: 0; } }
+.preview .plate { margin: 0; height: 100%; }
+.about { display: grid; gap: var(--s-2); min-height: 5.5em; }
+.aboutKind { color: var(--text-2); }
+.aboutKind span { color: var(--accent); }
+.aboutLine { color: var(--text); max-width: 52ch; transition: opacity 150ms ease; @starting-style { opacity: 0; } }
 
 /* The 4:3 visual: a matted chart plate, or a typographic plate for image-less projects. */
 .plate {
@@ -91,6 +97,10 @@
 
 @media (max-width: 860px) {
   .layout { grid-template-columns: 1fr; gap: var(--s-5); }
-  .view { display: none; } /* phones: no open space beside the list; the active row shows its line */
+  .view { display: none; } /* phones: no open space beside the list */
+  /* …so every row shows its line, always (nothing toggles, so nothing jumps). */
+  .row article { grid-template-areas: "num name kind" ". line line"; }
+  .line { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal;
+    grid-area: line; color: var(--text-2); font-size: 0.9375rem; line-height: 1.45; }
   .typeWord { font-size: 4.5rem; }
 }

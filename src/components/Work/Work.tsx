@@ -30,6 +30,14 @@ export function Work({ initialSlug = null }: { initialSlug?: string | null }) {
   const pushed = useRef(false);
   const rowRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const [mounted, setMounted] = useState(false);
+  // With WebGL, the real image resolves over the particles once they've formed (the particles fly, the
+  // picture is what you read). Without it, the image is simply there.
+  const [shown, setShown] = useState(-1);
+  useEffect(() => {
+    if (!gl) return;
+    const t = window.setTimeout(() => setShown(index), 900);
+    return () => window.clearTimeout(t);
+  }, [gl, index]);
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- portal target only exists after mount
   useEffect(() => setMounted(true), []);
@@ -165,13 +173,23 @@ export function Work({ initialSlug = null }: { initialSlug?: string | null }) {
           </ol>
         </div>
 
-        {/* The active project's image. With WebGL, the particle cloud draws it in this space instead. */}
+        {/* The active project: its image (with WebGL, the particles form it first, then it resolves in) and
+            its line. Rows never change height, so the list under the pointer never moves. */}
         <div className={s.view} aria-hidden="true">
-          {gl ? null : (
-            <div className={s.preview} key={active.slug}>
-              <Plate p={active} eager={false} />
-            </div>
-          )}
+          <div id="work-shape" className={s.shape}>
+            {!gl || (active.plate && shown === index) ? (
+              <div className={s.preview} key={active.slug}>
+                <Plate p={active} eager={false} />
+              </div>
+            ) : null}
+          </div>
+          <div className={`panel ${s.about}`} key={`a-${active.slug}`}>
+            <p className={`mono ${s.aboutKind}`}>
+              {String(index + 1).padStart(2, "0")} / {String(N).padStart(2, "0")}
+              {active.kind ? <span> {active.kind}</span> : null}
+            </p>
+            <p className={s.aboutLine}>{active.card}</p>
+          </div>
         </div>
       </div>
 

@@ -3,7 +3,7 @@ import gsap from "gsap";
 import { useEffect } from "react";
 import { MODE_KEY } from "@/lib/store";
 
-const CHARS = "$#@&%+*01<>";
+const CHARS = "$#@&%+*01<>"; // input-ish glyphs that exist in the display face
 const MS = 650; // whole name locked by then
 const SWAP_MS = 55; // how often an unlocked letter changes glyph (every frame reads as flicker)
 
@@ -37,7 +37,11 @@ export function FuzzName() {
       letters.forEach((el, i) => {
         if (i < locked) {
           if (el.dataset.g !== undefined) delete el.dataset.g;
-        } else if (swap) el.dataset.g = CHARS[(Math.random() * CHARS.length) | 0];
+          if (el.dataset.next !== undefined) delete el.dataset.next;
+        } else {
+          if (swap) el.dataset.g = CHARS[(Math.random() * CHARS.length) | 0];
+          if (i === locked) el.dataset.next = "";
+        }
       });
       if (p >= 1) gsap.ticker.remove(tick);
     };
@@ -45,7 +49,10 @@ export function FuzzName() {
     gsap.ticker.add(tick);
     return () => {
       gsap.ticker.remove(tick);
-      letters.forEach((el) => delete el.dataset.g);
+      letters.forEach((el) => {
+        delete el.dataset.g;
+        delete el.dataset.next;
+      });
     };
   }, []);
   return null;

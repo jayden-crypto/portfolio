@@ -46,21 +46,18 @@
    from the scroll position (animation-timeline), so nothing restyles the letters from script; where that
    isn't supported, the scroll engine writes --lift (0 → 1 over the first screen) instead. */
 .letter { display: inline-block; position: relative; }
-/* Fuzz-in (FuzzName.tsx): while a letter is unlocked, its real glyph keeps the box and a random input
-   character is drawn over it, centred, so the line never reflows. */
+/* Fuzz-in (FuzzName.tsx): while a letter is unlocked, its real glyph keeps the box (transparent) and a
+   random input character is drawn over it in the same face, centred, so the line never reflows. */
 .letter[data-g] { color: transparent; }
 .letter[data-g]::after {
   content: attr(data-g);
   position: absolute;
   inset: 0;
-  display: grid;
-  place-items: center;
-  font-family: var(--f-mono);
-  font-weight: 500;
-  font-size: 0.62em;
-  font-stretch: 100%;
-  color: var(--accent);
+  text-align: center;
+  font: inherit; /* the same condensed display face at full size: one name being decoded, not a glitch */
+  color: var(--paper);
 }
+.letter[data-g][data-next]::after { color: var(--accent); } /* the glyph about to lock, like a cursor */
 @keyframes lift {
   to { transform: translateY(calc(var(--nfs) * -1.4)) rotate(calc(var(--i) * 7deg - 45deg)); opacity: 0.15; }
 }

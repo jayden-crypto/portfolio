@@ -32,7 +32,6 @@ export function Contact() {
           </a>
         </p>
         <footer className={s.footer}>
-          <p>Built with Claude Code.</p>
           <a className="link-quiet" href={SITE.repo} target="_blank" rel="noopener">
             Source on GitHub
           </a>

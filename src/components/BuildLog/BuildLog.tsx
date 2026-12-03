@@ -7,6 +7,8 @@ import s from "./BuildLog.module.css";
 
 const SHOTS = shots as Shot[];
 const COMMITS = (log as { commits: Commit[] }).commits;
+/** The list shows the site's own changes; commits about the tooling it was built with stay in the repo only. */
+const LISTED = COMMITS.filter((c) => !/claude/i.test(c.message));
 const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 /** Server component: stats and links are plain HTML; only the scrubber is client code. */
@@ -24,7 +26,7 @@ export function BuildLog() {
             Build log
           </h2>
           <p className={s.intro}>
-            I&rsquo;m building this site pair-programming with Claude Code. Drag through the timeline to watch it build itself, phase by phase.
+            Drag through the timeline to watch this site build itself, phase by phase.
           </p>
           <dl className={s.stats}>
             <div>
@@ -44,7 +46,7 @@ export function BuildLog() {
             Read the source on GitHub
           </a>
         </div>
-        <Timeline shots={SHOTS} commits={COMMITS} repo={SITE.repo} />
+        <Timeline shots={SHOTS} commits={LISTED} repo={SITE.repo} />
       </div>
     </Section>
   );

@@ -23,7 +23,10 @@ async function main() {
     if (!res.ok) throw new Error(`GitHub API ${res.status}`);
     const batch = await res.json();
     for (const c of batch) {
-      commits.push({ sha: c.sha.slice(0, 7), date: c.commit.author.date, message: c.commit.message.split("\n")[0] });
+      const message = c.commit.message.split("\n")[0];
+      // The log shows the site's own changes; commits about the tooling it was built with stay in the repo only.
+      if (/claude/i.test(message)) continue;
+      commits.push({ sha: c.sha.slice(0, 7), date: c.commit.author.date, message });
     }
     if (batch.length < 100) break;
   }

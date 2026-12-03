@@ -1,6 +1,6 @@
 {
   "repo": "https://github.com/jayden-crypto/portfolio",
-  "fetchedAt": "2026-12-01T08:52:05.051Z",
+  "fetchedAt": "2026-12-03T07:31:18.303Z",
   "commits": [
     {
       "sha": "3073a33",
@@ -31,11 +31,6 @@
       "sha": "55b8bf5",
       "date": "2026-11-30T06:56:49Z",
       "message": "Phase 3 (in progress): hero fluid reveal, sensor view, OG image"
-    },
-    {
-      "sha": "c1849da",
-      "date": "2026-11-30T08:10:21Z",
-      "message": "Add Claude Code hooks so context survives compaction and cold starts"
     },
     {
       "sha": "3fc15dc",
@@ -151,6 +146,41 @@
       "sha": "3180405",
       "date": "2026-11-30T23:21:24Z",
       "message": "Work becomes a particle index; Carousel and the scroll pin are gone"
+    },
+    {
+      "sha": "63508ed",
+      "date": "2026-12-01T08:52:33Z",
+      "message": "Work: rows never move; the real image resolves over the particles"
+    },
+    {
+      "sha": "f7bb68c",
+      "date": "2026-12-01T08:53:06Z",
+      "message": "Fuzz-in: decode in the display face, with an accent cursor"
+    },
+    {
+      "sha": "c02ab34",
+      "date": "2026-12-01T08:55:07Z",
+      "message": "Hangar: a brick wall with every label showing, a live graph, a knock button"
+    },
+    {
+      "sha": "4e0eab0",
+      "date": "2026-12-01T08:57:29Z",
+      "message": "Polish: launch inline, drone avoids the portrait, high tier at DPR 1.5"
+    },
+    {
+      "sha": "0cf6ca2",
+      "date": "2026-12-01T08:58:07Z",
+      "message": "Docs: phase 10 status, Work resolve, Hangar knock"
+    },
+    {
+      "sha": "af16364",
+      "date": "2026-12-01T08:58:48Z",
+      "message": "buildlog: phase 10 screenshots @ 0cf6ca2"
+    },
+    {
+      "sha": "b052354",
+      "date": "2026-12-01T09:17:55Z",
+      "message": "Bug ledger and an availability line"
     }
   ]
 }
